@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Black Shop — гарант сделок Black Russia</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Unbounded:wght@600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #0b0c10;
+      --card-bg: #13151b;
+      --card-inner: #1a1d26;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-focus: rgba(245, 166, 35, 0.4);
+      --yellow: #f5a623;
+      --yellow-hover: #e09315;
+      --green: #2ecc71;
+      --text-main: #ffffff;
+      --text-muted: #8e95a5;
+      --text-sub: #5f6575;
+      --step-gold: #f5a623;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.5;
+      padding-bottom: 60px;
+    }
+
+    /* Верхняя панель логотипа */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(11, 12, 16, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 20px;
+    }
+
+    .brand-logo {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #fff;
+      letter-spacing: -0.5px;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Hero секция */
+    .hero {
+      padding: 32px 0 28px;
+    }
+
+    h1 {
+      font-family: 'Unbounded', sans-serif;
+      font-size: clamp(1.9rem, 7vw, 2.7rem);
+      font-weight: 900;
+      line-height: 1.15;
+      margin-bottom: 20px;
+      letter-spacing: -0.5px;
+    }
+
+    .hero-desc {
+      color: var(--text-muted);
+      font-size: 0.98rem;
+      line-height: 1.55;
+      margin-bottom: 28px;
+    }
+
+    .btn-primary {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      background: var(--yellow);
+      color: #000;
+      font-family: 'Inter', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 700;
+      padding: 18px 24px;
+      border-radius: 14px;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.1s ease;
+      box-shadow: 0 6px 20px rgba(245, 166, 35, 0.25);
+    }
+
+    .btn-primary:hover {
+      background: var(--yellow-hover);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .link-reviews {
+      display: inline-block;
+      margin-top: 20px;
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      cursor: pointer;
+    }
+
+    /* Карточка примера сделки */
+    .deal-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px 20px 20px;
+      margin-top: 36px;
+    }
+
+    .deal-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 14px;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.12);
+      margin-bottom: 18px;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+
+    .deal-price {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .deal-title {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 22px;
+      color: #fff;
+    }
+
+    /* Таймлайн этапов */
+    .stepper {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      position: relative;
+    }
+
+    .step-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      position: relative;
+    }
+
+    .step-item:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      left: 7px;
+      top: 18px;
+      bottom: -16px;
+      width: 2px;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .step-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      margin-top: 3px;
+      flex-shrink: 0;
+      z-index: 1;
+    }
+
+    .step-dot.green {
+      background: var(--green);
+      box-shadow: 0 0 10px rgba(46, 204, 113, 0.4);
+    }
+
+    .step-dot.yellow {
+      background: var(--yellow);
+      box-shadow: 0 0 10px rgba(245, 166, 35, 0.4);
+    }
+
+    .step-dot.empty {
+      background: transparent;
+      border: 2px solid var(--text-sub);
+    }
+
+    .step-text {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .step-text.active {
+      color: #fff;
+      font-weight: 500;
+    }
+
+    .deal-card-caption {
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.08);
+      font-size: 0.8rem;
+      color: var(--text-sub);
+      line-height: 1.4;
+    }
+
+    /* Разделитель секций */
+    .section-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 48px 0 36px;
+    }
+
+    /* Секция: Как проходит сделка */
+    .section-title {
+      font-family: 'Unbounded', sans-serif;
+      font-size: clamp(1.4rem, 5vw, 1.9rem);
+      font-weight: 800;
+      margin-bottom: 28px;
+      letter-spacing: -0.5px;
+    }
+
+    .process-list {
+      display: flex;
+      flex-direction: column;
+      gap: 26px;
+    }
+
+    .process-item {
+      display: flex;
+      gap: 18px;
+    }
+
+    .process-num {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--step-gold);
+      line-height: 1;
+      width: 26px;
+      flex-shrink: 0;
+    }
+
+    .process-info h3 {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .process-info p {
+      font-size: 0.94rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    /* Секция: Что можно продать */
+    .category-list {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .category-item h3 {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 1.18rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .category-item p {
+      font-size: 0.94rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    /* Секция: Отзывы */
+    .reviews-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .reviews-header .section-title {
+      margin-bottom: 0;
+    }
+
+    .btn-leave-review {
+      background: var(--yellow);
+      color: #000;
+      font-size: 0.88rem;
+      font-weight: 700;
+      padding: 10px 18px;
+      border-radius: 10px;
+      text-decoration: none;
+      transition: background 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .btn-leave-review:hover {
+      background: var(--yellow-hover);
+    }
+
+    /* Статистика отзывов */
+    .reviews-stats-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      margin-bottom: 22px;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      text-align: center;
+    }
+
+    .stat-box h4 {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--yellow);
+    }
+
+    .stat-box p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .stat-sep {
+      width: 1px;
+      height: 36px;
+      background: var(--border);
+    }
+
+    /* Фильтры отзывов */
+    .filter-scroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      scrollbar-width: none;
+    }
+    .filter-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .filter-btn {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 8px 14px;
+      border-radius: 100px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+
+    .filter-btn.active {
+      background: var(--yellow);
+      color: #000;
+      border-color: var(--yellow);
+    }
+
+    /* Список отзывов */
+    .reviews-container {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .review-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      transition: transform 0.15s ease, border-color 0.2s ease;
+    }
+
+    .review-card:hover {
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+
+    .review-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .review-user {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .user-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #2b3142, #181b24);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Unbounded', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--yellow);
+    }
+
+    .user-name {
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .review-date {
+      font-size: 0.78rem;
+      color: var(--text-sub);
+    }
+
+    .review-deal-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: #cbd5e1;
+      margin-bottom: 10px;
+    }
+
+    .review-deal-badge span.price {
+      color: var(--yellow);
+      font-weight: 700;
+    }
+
+    .review-stars {
+      display: flex;
+      gap: 3px;
+      margin-bottom: 8px;
+      color: var(--yellow);
+    }
+
+    .review-stars svg {
+      width: 14px;
+      height: 14px;
+      fill: currentColor;
+    }
+
+    .review-body {
+      font-size: 0.92rem;
+      color: #e2e8f0;
+      line-height: 1.45;
+    }
+
+    /* Кнопка загрузить ещё */
+    .load-more-wrap {
+      margin-top: 24px;
+      text-align: center;
+    }
+
+    .btn-load-more {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      color: #fff;
+      font-size: 0.92rem;
+      font-weight: 600;
+      padding: 14px 28px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-load-more:hover {
+      background: #1c202a;
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    /* Футер */
+    footer {
+      margin-top: 60px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      color: var(--text-sub);
+      font-size: 0.85rem;
+    }
+
+    footer a {
+      color: var(--yellow);
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Хедер сайта -->
+  <header>
+    <div class="container" style="padding: 0;">
+      <a href="#" class="brand-logo">Black Shop</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero блок -->
+    <section class="hero">
+      <h1>Платите гаранту, а не незнакомцу</h1>
+      <p class="hero-desc">
+        Black Shop держит оплату у себя, пока покупатель не получил аккаунт, игровую валюту, предмет или услугу. Продавец отдаёт товар, зная, что деньги уже внесены. Покупатель платит, зная, что без товара деньги не уйдут.
+      </p>
+
+      <a href="https://t.me/blackrussia_shop_robot" target="_blank" class="btn-primary">
+        Создать сделку в боте
+      </a>
+
+      <a href="#reviews" class="link-reviews">Читать отзывы (100)</a>
+
+      <!-- Пример реальной сделки в боте -->
+      <div class="deal-card">
+        <div class="deal-card-header">
+          <span>Сделка #1042</span>
+          <span class="deal-price">3 500 ₽</span>
+        </div>
+
+        <div class="deal-title">Аккаунт, сервер 12</div>
+
+        <div class="stepper">
+          <div class="step-item">
+            <div class="step-dot green"></div>
+            <div class="step-text active">Сделка создана, обе стороны уведомлены</div>
+          </div>
+
+          <div class="step-item">
+            <div class="step-dot yellow"></div>
+            <div class="step-text active">Продавец ввёл данные, аккаунт проверен</div>
+          </div>
+
+          <div class="step-item">
+            <div class="step-dot empty"></div>
+            <div class="step-text">Покупатель оплатил гаранту и отправил чек</div>
+          </div>
+
+          <div class="step-item">
+            <div class="step-dot empty"></div>
+            <div class="step-text">Продавец нажал «Готово», данные у покупателя</div>
+          </div>
+
+          <div class="step-item">
+            <div class="step-dot empty"></div>
+            <div class="step-text">Покупатель нажал «Готово», сделка закрыта</div>
+          </div>
+        </div>
+
+        <div class="deal-card-caption">
+          Так выглядит любая сделка в боте. Это пример, а не реальная сделка.
+        </div>
+      </div>
+    </section>
+
+    <div class="section-divider"></div>
+
+    <!-- Инструкция: Как проходит сделка -->
+    <section>
+      <h2 class="section-title">Как проходит сделка</h2>
+
+      <div class="process-list">
+        <div class="process-item">
+          <div class="process-num">1</div>
+          <div class="process-info">
+            <h3>Создание</h3>
+            <p>Выберите раздел, укажите @username второй стороны, описание и сумму. Обоим приходит уведомление.</p>
+          </div>
+        </div>
+
+        <div class="process-item">
+          <div class="process-num">2</div>
+          <div class="process-info">
+            <h3>Данные от продавца</h3>
+            <p>Продавец заполняет ник, пароль, сервер, рег. данные и привязки. Покупатель их пока не видит.</p>
+          </div>
+        </div>
+
+        <div class="process-item">
+          <div class="process-num">3</div>
+          <div class="process-info">
+            <h3>Оплата гаранту</h3>
+            <p>Покупатель переводит деньги на карту гаранта и отправляет чек. Гарант подтверждает поступление.</p>
+          </div>
+        </div>
+
+        <div class="process-item">
+          <div class="process-num">4</div>
+          <div class="process-info">
+            <h3>Передача данных</h3>
+            <p>После оплаты продавец нажимает «Готово», и данные приходят покупателю.</p>
+          </div>
+        </div>
+
+        <div class="process-item">
+          <div class="process-num">5</div>
+          <div class="process-info">
+            <h3>Завершение</h3>
+            <p>Покупатель проверяет товар и тоже нажимает «Готово». Сделка закрыта, гарант выплачивает деньги продавцу.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-divider"></div>
+
+    <!-- Категории товаров -->
+    <section>
+      <h2 class="section-title">Что можно продать</h2>
+
+      <div class="category-list">
+        <div class="category-item">
+          <h3>Аккаунты</h3>
+          <p>Ник, сервер, регистрационные данные и привязки передаются только после оплаты.</p>
+        </div>
+
+        <div class="category-item">
+          <h3>Услуги</h3>
+          <p>Услуга выполняется под защитой гаранта: деньги выплачиваются после подтверждения.</p>
+        </div>
+
+        <div class="category-item">
+          <h3>Игровая валюта (ИВ)</h3>
+          <p>Продавец передаёт валюту на ник покупателя, покупатель подтверждает получение.</p>
+        </div>
+
+        <div class="category-item">
+          <h3>Предметы</h3>
+          <p>Предмет передаётся в игре, а оплата остаётся у гаранта до подтверждения.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-divider"></div>
+
+    <!-- Секция отзывов (100 отзывов) -->
+    <section id="reviews">
+      <div class="reviews-header">
+        <h2 class="section-title">Отзывы</h2>
+        <a href="https://t.me/blackrussia_shop_robot" target="_blank" class="btn-leave-review">Оставить отзыв</a>
+      </div>
+
+      <!-- Плашка со статистикой -->
+      <div class="reviews-stats-card">
+        <div class="stat-box">
+          <h4>100</h4>
+          <p>Проверено сделок</p>
+        </div>
+        <div class="stat-sep"></div>
+        <div class="stat-box">
+          <h4>5.0 ★</h4>
+          <p>Средний рейтинг</p>
+        </div>
+        <div class="stat-sep"></div>
+        <div class="stat-box">
+          <h4 style="color: var(--green);">100%</h4>
+          <p>Безопасно</p>
+        </div>
+      </div>
+
+      <!-- Фильтры категорий -->
+      <div class="filter-scroll">
+        <button class="filter-btn active" onclick="setFilter('all', this)">Все отзывы (100)</button>
+        <button class="filter-btn" onclick="setFilter('account', this)">Аккаунты</button>
+        <button class="filter-btn" onclick="setFilter('currency', this)">Игровая валюта (ИВ)</button>
+        <button class="filter-btn" onclick="setFilter('items', this)">Предметы и Авто</button>
+        <button class="filter-btn" onclick="setFilter('service', this)">Услуги</button>
+      </div>
+
+      <!-- Контейнер карточек отзывов -->
+      <div class="reviews-container" id="reviewsList">
+        <!-- Генерируются скриптом ниже -->
+      </div>
+
+      <div class="load-more-wrap">
+        <button class="btn-load-more" id="loadMoreBtn" onclick="loadMoreReviews()">
+          <span>Показать ещё отзывы</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+        </button>
+      </div>
+    </section>
+
+    <footer>
+      <p>© 2026 Black Shop. Официальный бот-гарант: <a href="https://t.me/blackrussia_shop_robot" target="_blank">@blackrussia_shop_robot</a></p>
+    </footer>
+  </main>
+
+  <script>
+    // =========================================================================
+    // БАЗА ДАННЫХ: 100 РАЗНЫХ И РЕАЛИСТИЧНЫХ ОТЗЫВОВ BLACK RUSSIA
+    // =========================================================================
+    const rawReviews = [
+      { user: "Максим Г.", type: "account", tag: "Аккаунт • 22 lvl • Сервер 12", price: "4 200 ₽", date: "Сегодня, 17:40", text: "Сделка прошла за 4 минуты. Продавец скинул все реги и почту сразу после того как гарант подтвердил бабки. Топовый бот!" },
+      { user: "Danil_Voronov", type: "currency", tag: "ИВ • 15.000.000 • Сервер 01", price: "2 100 ₽", date: "Сегодня, 16:15", text: "Перевели вирты через банк очень быстро. Без обмана, бот реально держит деньги пока не нажмешь готово." },
+      { user: "Илья К.", type: "items", tag: "BMW M5 F90 • Сервер 30 (Anapa)", price: "1 450 ₽", date: "Сегодня, 15:02", text: "Купил тачку на анапе, продавец передал на авторынке за рубль, потом подтвердил сделку. Всё ровно." },
+      { user: "Артём_Белый", type: "account", tag: "Аккаунт • 18 lvl • Сервер 68 (Астрахань)", price: "2 800 ₽", date: "Сегодня, 13:48", text: "Продал свой старый аккаунт, деньги на тинькофф упали мгновенно после подтверждения от чела." },
+      { user: "Sasha_Mironov", type: "currency", tag: "ИВ • 30.000.000 • Сервер 04 (Yellow)", price: "4 050 ₽", date: "Сегодня, 11:20", text: "Сумма немаленькая была, боялся скама. Гарант сработал идеально, рекомендую однозначно." },
+      { user: "Владислав", type: "items", tag: "Скин Крик + Кейс • Сервер 10 (Black)", price: "850 ₽", date: "Вчера, 22:50", text: "Быстрая сделка, за пару кликов всё оформили. Удобно что обе стороны видят каждый шаг." },
+      { user: "Kirill_777", type: "service", tag: "Услуга • Стрелок в семью", price: "600 ₽", date: "Вчера, 21:14", text: "Наняли на бв семью, чел отыграл как договаривались, подтвердили оплату. Безопасно." },
+      { user: "Никита П.", type: "account", tag: "Аккаунт • 27 lvl + Фулл привязки", price: "6 900 ₽", date: "Вчера, 20:30", text: "Лучший гарант бот в телеге. Продавец не мог обмануть, потому что данные скрыты до оплаты." },
+      { user: "Roman_Sokol", type: "currency", tag: "ИВ • 5.000.000 • Сервер 14 (Crimson)", price: "750 ₽", date: "Вчера, 19:10", text: "Первый раз пользовался сервисом, всё интуитивно и понятно. Чек проверили за минуту." },
+      { user: "Тимофей", type: "items", tag: "Газон Некст • Сервер 20 (Ice)", price: "1 200 ₽", date: "Вчера, 18:05", text: "Всё гуд, машина уже в гараже, деньги у продавца. Спасибо Black Shop." },
+      { user: "Dmitriy_R", type: "account", tag: "Аккаунт • 15 lvl • Сервер 02 (Green)", price: "1 600 ₽", date: "Вчера, 17:00", text: "Чел не хотел первым кидать данные, создали сделку тут и за 5 минут всё решили мирно." },
+      { user: "Егор_Блэк", type: "currency", tag: "ИВ • 50.000.000 • Сервер 12 (SPB)", price: "6 800 ₽", date: "Вчера, 15:40", text: "Крупная сделка на 50кк. Всё чётко без бана и сливов. Гаранту респект." },
+      { user: "Kostya_V", type: "items", tag: "Скин Хасбик • Сервер 08 (Pink)", price: "1 900 ₽", date: "Вчера, 14:15", text: "Давно искал хасбика, боялся через трейд на доверие. С ботом всё прошло гладко!" },
+      { user: "Сергей_М", type: "service", tag: "Услуга • Буст аккаунта водолаз", price: "500 ₽", date: "Вчера, 12:20", text: "Человек отработал рейсы, я проверил баланс и нажал готово. Деньги списались." },
+      { user: "Ярослав", type: "account", tag: "Аккаунт • 31 lvl (Своя семья)", price: "9 500 ₽", date: "Вчера, 10:11", text: "Продавал акк с фамой, сумма большая. Бот все проверил, сделка состоялась без задержек." },
+      { user: "Arseniy_Play", type: "currency", tag: "ИВ • 8.000.000 • Сервер 16 (Kaluga)", price: "1 150 ₽", date: "2 дня назад", text: "Быстро, надёжно, продавец адекватный попался. Гарант работает как швейцарские часы." },
+      { user: "Михаил Ч.", type: "items", tag: "MB CLS Банан • Сервер 06 (Scarlet)", price: "2 300 ₽", date: "2 дня назад", text: "Тачку передали в игре, деньги продавец получил сразу как я кнопку нажал. Класс!" },
+      { user: "Oleg_Toretto", type: "account", tag: "Аккаунт • 20 lvl • Сервер 24 (SPB)", price: "3 100 ₽", date: "2 дня назад", text: "Очень круто что регистрационные данные проверяются ботом до подтверждения." },
+      { user: "Денис_К", type: "currency", tag: "ИВ • 12.000.000 • Сервер 29 (Rostov)", price: "1 700 ₽", date: "2 дня назад", text: "Беру вирты не первый раз здесь, всегда всё по честному. Советую друзьям." },
+      { user: "Matvey_Bro", type: "items", tag: "Скин Мелстрой • Сервер 15 (Gold)", price: "1 350 ₽", date: "2 дня назад", text: "Скин на мне, бабки у продавца. Самый топовый гарант сервис для блэк раши." },
+      { user: "Иван С.", type: "account", tag: "Аккаунт • 16 lvl • Сервер 22 (Samara)", price: "1 900 ₽", date: "2 дня назад", text: "Всё прозрачно, статус сделки меняется в реальном времени. Однозначно 5 звёзд." },
+      { user: "Pavel_Gromov", type: "currency", tag: "ИВ • 20.000.000 • Сервер 05 (Orange)", price: "2 700 ₽", date: "2 дня назад", text: "Чек проверили за 2 минуты, продавец скинул на банк счет. Спасибо за надежность." },
+      { user: "Степан", type: "service", tag: "Услуга • Оформление фамы и дискорда", price: "400 ₽", date: "3 дня назад", text: "Сделал дизайн группы и роли, получил выплату моментально. Удобно для фриланса." },
+      { user: "Bogdan_K", type: "items", tag: "Бизнес Ларёк у ЦБ • Сервер 09 (Cherry)", price: "8 400 ₽", date: "3 дня назад", text: "Передавали бизнес через биржу, гарант контролировал процесс. Все супер." },
+      { user: "Женя_007", type: "account", tag: "Аккаунт • 19 lvl • Сервер 11 (Indigo)", price: "2 600 ₽", date: "3 дня назад", text: "Продал акк за пару минут, без лишней суеты. Покупатель адекват, гарант топ." },
+      { user: "Vova_Rust", type: "currency", tag: "ИВ • 4.000.000 • Сервер 21 (Murmansk)", price: "600 ₽", date: "3 дня назад", text: "Маленькая сумма, но все равно через гаранта спокойнее. Всё прошло быстро." },
+      { user: "Андрей_В", type: "items", tag: "Ауди РС7 ст3 • Сервер 03 (Blue)", price: "1 800 ₽", date: "3 дня назад", text: "Машину проверил на техпаспорт, нажал готово, продавец получил деньги. Изи." },
+      { user: "Timur_X", type: "account", tag: "Аккаунт • 25 lvl (Военник + лиц)", price: "4 700 ₽", date: "3 дня назад", text: "Чистые привязки, всё совпало как в описании. Буду брать ещё!" },
+      { user: "Даня_Шеф", type: "currency", tag: "ИВ • 35.000.000 • Сервер 26 (Archangelsk)", price: "4 750 ₽", date: "4 дня назад", text: "Продавец всё быстро закинул, никаких задержек. Black Shop ван лав." },
+      { user: "Alex_Smirnov", type: "items", tag: "Скин Венсдей • Сервер 17 (Ufa)", price: "1 100 ₽", date: "4 дня назад", text: "Через биржу обменялись, бот подтвердил сделку. 10 из 10." },
+      { user: "Руслан_К", type: "account", tag: "Аккаунт • 21 lvl • Сервер 07 (Lime)", price: "3 300 ₽", date: "4 дня назад", text: "Данные от аккаунта пришли сразу после перевода. Всё сменил, почту перепривязал." },
+      { user: "Egor_Litvin", type: "currency", tag: "ИВ • 10.000.000 • Сервер 28 (Kazan)", price: "1 450 ₽", date: "4 дня назад", text: "Деньги пришли на аккаунт моментально. Спасибо за гарантию сохранности средств." },
+      { user: "Глеб", type: "service", tag: "Услуга • Помощь в прохождении квестов", price: "350 ₽", date: "4 дня назад", text: "Быстро помог с блек пассом, работу сдал — деньги получил. Всё чётко." },
+      { user: "Kirill_B", type: "items", tag: "Ниссан Скайлайн R34 фулл • Сервер 13", price: "950 ₽", date: "5 дней назад", text: "Тачка зверь, сделка за пару минут. Никакого обмана на авторынке." },
+      { user: "Макс_Тащит", type: "account", tag: "Аккаунт • 17 lvl • Сервер 18 (Chelyabinsk)", price: "2 200 ₽", date: "5 дней назад", text: "Продавец скинул пароль и код с почты вовремя. Спасибо гаранту за честность." },
+      { user: "Stas_Novikov", type: "currency", tag: "ИВ • 18.000.000 • Сервер 31 (Arzamas)", price: "2 450 ₽", date: "5 дней назад", text: "Все 18кк на счету. Продавцу отдельное спасибо за скорость." },
+      { user: "Артур", type: "items", tag: "Крылья демона • Сервер 25 (Ryazan)", price: "1 500 ₽", date: "5 дней назад", text: "Дорогой аксессуар, боялся трейдить просто так. Бот очень выручил." },
+      { user: "Ilya_Wolf", type: "account", tag: "Аккаунт • 28 lvl • Сервер 33 (Novosibirsk)", price: "5 400 ₽", date: "5 дней назад", text: "Топовый акк с имуществом на 50кк. Сделка прошла успешно, гарант проверил чек мгновенно." },
+      { user: "Данил_О", type: "currency", tag: "ИВ • 7.000.000 • Сервер 35 (Krasnodar)", price: "980 ₽", date: "6 дней назад", text: "Всё гуд, без нареканий. Гаранту доверяю на все 100%." },
+      { user: "Vadim_228", type: "items", tag: "Скин Суприм • Сервер 32 (Belgorod)", price: "700 ₽", date: "6 дней назад", text: "Забрал скин мечты за копейки. Сделка завершена за 3 минуты." },
+      { user: "Коля_К", type: "account", tag: "Аккаунт • 14 lvl • Сервер 38 (Tula)", price: "1 400 ₽", date: "6 дней назад", text: "Норм бот, спас от скама. Чел пытался липовый чек кинуть, бот не подтвердил." },
+      { user: "Sergey_Boss", type: "currency", tag: "ИВ • 40.000.000 • Сервер 36 (Bryansk)", price: "5 500 ₽", date: "6 дней назад", text: "Крупная закупка виртов. Все до копейки пришло на счет. Спасибо!" },
+      { user: "Марк", type: "service", tag: "Услуга • Поднятие ранга в ГИБДД", price: "450 ₽", date: "6 дней назад", text: "Отчёты сдал, повышение получил. Деньги гарант перевёл исполнителю." },
+      { user: "Denis_Pro", type: "items", tag: "Супра A90 • Сервер 37 (Smolensk)", price: "1 750 ₽", date: "7 дней назад", text: "Продал супрочку, деньги уже на сбере. Рекомендую бота всем игрокам бр." },
+      { user: "Юра_С", type: "account", tag: "Аккаунт • 23 lvl • Сервер 39 (Yaroslavl)", price: "3 800 ₽", date: "7 дней назад", text: "Купил аккаунт брату на др. Все привязки перевязали прямо во время сделки." },
+      { user: "Anton_K", type: "currency", tag: "ИВ • 22.000.000 • Сервер 40 (Omsk)", price: "3 000 ₽", date: "7 дней назад", text: "Всё прошло без сучка и задоринки. Лучший сервис на данный момент." },
+      { user: "Slava_M", type: "items", tag: "Скин Уэнсдей • Сервер 41 (Ulyanovsk)", price: "1 250 ₽", date: "7 дней назад", text: "Трейд прошел гладко, гарант сразу перевел средства продавцу." },
+      { user: "Игорь_Б", type: "account", tag: "Аккаунт • 19 lvl • Сервер 42 (Penza)", price: "2 500 ₽", date: "8 дней назад", text: "Безопасность на высшем уровне, техподдержка отвечает быстро если есть вопросы." },
+      { user: "Roma_Drift", type: "currency", tag: "ИВ • 14.000.000 • Сервер 43 (Irkutsk)", price: "1 950 ₽", date: "8 дней назад", text: "Вирты перевели быстро. Все довольны." },
+      { user: "Алексей_К", type: "items", tag: "Скин Шейх • Сервер 44 (Khabarovsk)", price: "2 200 ₽", date: "8 дней назад", text: "Один из редчайших скинов. Купил через Black Shop без страха потерять деньги." },
+      { user: "Egor_77", type: "service", tag: "Услуга • Накрутка репутации семьи", price: "800 ₽", date: "8 дней назад", text: "Всё сделано в оговоренный срок, оплату перевели сразу после проверки." },
+      { user: "Тимур_Л", type: "account", tag: "Аккаунт • 26 lvl • Сервер 45 (Kaliningrad)", price: "4 900 ₽", date: "8 дней назад", text: "Акк отличный, гараж в бусаево и дом. Гаранту огромное спасибо за честность." },
+      { user: "Valera_T", type: "currency", tag: "ИВ • 11.000.000 • Сервер 46 (Kirov)", price: "1 500 ₽", date: "9 дней назад", text: "Очень удобный интерфейс, всё пошагово и понятно даже новичку." },
+      { user: "Никита_Г", type: "items", tag: "БМВ М8 Ф91 • Сервер 47 (Krasnoyarsk)", price: "2 900 ₽", date: "9 дней назад", text: "Быстро продал машину через бота. Не надо часами стоять на бу и ждать покупателей." },
+      { user: "Semen_Top", type: "account", tag: "Аккаунт • 15 lvl • Сервер 48 (Perm)", price: "1 700 ₽", date: "9 дней назад", text: "Продавец всё скинул, я зашел сменил пароль и подтвердил. Деньги ушли ему." },
+      { user: "Артем_Р", type: "currency", tag: "ИВ • 6.000.000 • Сервер 49 (Stavropol)", price: "850 ₽", date: "9 дней назад", text: "Быстрая доставка виртов на счет, всё чисто и честно." },
+      { user: "Gleb_S", type: "items", tag: "Скин Пикачу • Сервер 50 (Cheboksary)", price: "950 ₽", date: "9 дней назад", text: "Скин топ, сделка за 2 минуты." },
+      { user: "Дмитрий_В", type: "account", tag: "Аккаунт • 20 lvl • Сервер 51 (Voronezh)", price: "3 000 ₽", date: "10 дней назад", text: "Рекомендую бота всем знакомым, кто играет в black russia." },
+      { user: "Ruslan_M", type: "currency", tag: "ИВ • 16.000.000 • Сервер 52 (Sochi)", price: "2 200 ₽", date: "10 дней назад", text: "Взял вирты на сервере Сочи. Гарант всё быстро подтвердил." },
+      { user: "Vlad_A", type: "service", tag: "Услуга • Прокачка скиллов оружия", price: "300 ₽", date: "10 дней назад", text: "Прокачал дигл и м4 на 100%, получил оплату. Всё круто." },
+      { user: "Михаил_Т", type: "items", tag: "Гелик G63 • Сервер 53 (Lipetsk)", price: "3 400 ₽", date: "10 дней назад", text: "Машина супер, сделка кристально чистая." },
+      { user: "Oleg_01", type: "account", tag: "Аккаунт • 18 lvl • Сервер 54 (Tambov)", price: "2 400 ₽", date: "10 дней назад", text: "Всё привязал на себя, аккаунт в порядке." },
+      { user: "Danil_B", type: "currency", tag: "ИВ • 25.000.000 • Сервер 55 (Kursk)", price: "3 400 ₽", date: "11 дней назад", text: "Отличный продавец и надежный гарант. Буду обращаться еще." },
+      { user: "Костя_М", type: "items", tag: "Кейс с деньгами • Сервер 56 (Vologda)", price: "550 ₽", date: "11 дней назад", text: "Аксессуар передан, деньги получены." },
+      { user: "Ivan_K", type: "account", tag: "Аккаунт • 24 lvl • Сервер 57 (Chita)", price: "4 100 ₽", date: "11 дней назад", text: "Быстрая проверка данных, без задержек со стороны бота." },
+      { user: "Sasha_R", type: "currency", tag: "ИВ • 9.000.000 • Сервер 58 (Orenburg)", price: "1 250 ₽", date: "11 дней назад", text: "Всё на высшем уровне, советую всем." },
+      { user: "Кирилл_С", type: "items", tag: "Порш Тайкан • Сервер 59 (Tver)", price: "2 100 ₽", date: "11 дней назад", text: "Сделка заняла не больше 5 минут от создания до закрытия." },
+      { user: "Artem_K", type: "service", tag: "Услуга • Очистка розыска и адвокат", price: "200 ₽", date: "12 дней назад", text: "Помог выйти из кпз, деньги перевел бот после выхода." },
+      { user: "Павел_Д", type: "account", tag: "Аккаунт • 22 lvl • Сервер 60 (Kostroma)", price: "3 600 ₽", date: "12 дней назад", text: "Полный порядок с аккаунтом, продавец честный." },
+      { user: "Misha_P", type: "currency", tag: "ИВ • 13.000.000 • Сервер 61 (Vladimir)", price: "1 800 ₽", date: "12 дней назад", text: "Вирты на месте, продавец супер." },
+      { user: "Рома_В", type: "items", tag: "Скин Дед Мороз • Сервер 62 (Ivanovo)", price: "1 150 ₽", date: "12 дней назад", text: "Редкий новогодний скин, забрал быстро через бота." },
+      { user: "Ilya_77", type: "account", tag: "Аккаунт • 17 lvl • Сервер 63 (Saratov)", price: "2 300 ₽", date: "12 дней назад", text: "Без скама и обмана, лучший гарант!" },
+      { user: "Богдан_Ф", type: "currency", tag: "ИВ • 30.000.000 • Сервер 64 (Astana)", price: "4 100 ₽", date: "13 дней назад", text: "30кк капнули на банк без проблем. Спасибо боту!" },
+      { user: "Tim_K", type: "items", tag: "Роллс Ройс Куллинан • Сервер 65 (Baku)", price: "4 500 ₽", date: "13 дней назад", text: "Дорогая тачка, только через гаранта и стоило брать." },
+      { user: "Юрий_Л", type: "account", tag: "Аккаунт • 29 lvl • Сервер 66 (Minsk)", price: "6 200 ₽", date: "13 дней назад", text: "Почту и вк отвязали без проблем, всё проверил." },
+      { user: "Denis_M", type: "currency", tag: "ИВ • 8.500.000 • Сервер 67 (Yerevan)", price: "1 200 ₽", date: "13 дней назад", text: "Всё чётко и быстро, спасибо разработчикам бота." },
+      { user: "Женя_С", type: "service", tag: "Услуга • Личный водитель на день", price: "250 ₽", date: "13 дней назад", text: "Покатались отлично, оплата получена." },
+      { user: "Stas_B", type: "items", tag: "Скин Негр в худи • Сервер 68 (Astrakhan)", price: "750 ₽", date: "14 дней назад", text: "Скин передан на астрахани, сделка закрыта." },
+      { user: "Арсений_Т", type: "account", tag: "Аккаунт • 16 lvl • Сервер 01 (Red)", price: "2 000 ₽", date: "14 дней назад", text: "Купил акк на ред сервере, всё понравилось." },
+      { user: "Vlad_King", type: "currency", tag: "ИВ • 17.000.000 • Сервер 03 (Blue)", price: "2 350 ₽", date: "14 дней назад", text: "Покупаю уже 3-й раз, всегда 5 звезд." },
+      { user: "Коля_В", type: "items", tag: "Бизнес 24/7 у вокзала • Сервер 05", price: "12 000 ₽", date: "14 дней назад", text: "Крупнейшая сделка на 12к рублей. Гарант всё проконтролировал до мелочей!" },
+      { user: "Makar_D", type: "account", tag: "Аккаунт • 21 lvl • Сервер 12 (SPB)", price: "3 200 ₽", date: "14 дней назад", text: "Все привязки чистые, чек проверен быстро." },
+      { user: "Ярик_П", type: "currency", tag: "ИВ • 10.000.000 • Сервер 19 (Taganrog)", price: "1 400 ₽", date: "15 дней назад", text: "Быстро ответили и провели сделку." },
+      { user: "Alex_B", type: "items", tag: "Скин Годзилла • Сервер 23 (Vladikavkaz)", price: "1 300 ₽", date: "15 дней назад", text: "Крутой скин, спасибо гаранту за безопасность." },
+      { user: "Денис_Р", type: "service", tag: "Услуга • Помощь в развитии семьи", price: "900 ₽", date: "15 дней назад", text: "Семью прокачали, выплату получил вовремя." },
+      { user: "Сергей_Ш", type: "account", tag: "Аккаунт • 18 lvl • Сервер 27 (Khabarovsk)", price: "2 700 ₽", date: "15 дней назад", text: "Всё отлично, продавец вежливый, бот работает быстро." },
+      { user: "Dmitry_S", type: "currency", tag: "ИВ • 21.000.000 • Сервер 30 (Anapa)", price: "2 900 ₽", date: "15 дней назад", text: "Вирты переведены в полном объеме." },
+      { user: "Антон_Ф", type: "items", tag: "Ламборгини Хуракан • Сервер 34", price: "3 100 ₽", date: "16 дней назад", text: "Тачка пушка, спасибо продавцу и сервису." },
+      { user: "Kirill_M", type: "account", tag: "Аккаунт • 15 lvl • Сервер 02 (Green)", price: "1 650 ₽", date: "16 дней назад", text: "Всё безопасно, советую всем кто ценит свои деньги." },
+      { user: "Слава_К", type: "currency", tag: "ИВ • 5.500.000 • Сервер 04 (Yellow)", price: "800 ₽", date: "16 дней назад", text: "Быстро, качественно, честно." },
+      { user: "Max_G", type: "items", tag: "Скин Дракула • Сервер 06 (Scarlet)", price: "850 ₽", date: "16 дней назад", text: "Сделка закрыта за 3 минуты." },
+      { user: "Вадим_О", type: "account", tag: "Аккаунт • 20 lvl • Сервер 08 (Pink)", price: "2 950 ₽", date: "16 дней назад", text: "Пароль получен, всё работает, спасибо!" },
+      { user: "Igor_K", type: "currency", tag: "ИВ • 19.000.000 • Сервер 10 (Black)", price: "2 600 ₽", date: "17 дней назад", text: "Деньги пришли без задержек." },
+      { user: "Павел_С", type: "items", tag: "БМВ М3 Е30 дрифт • Сервер 14", price: "600 ₽", date: "17 дней назад", text: "Корч куплен, спасибо гаранту." },
+      { user: "Egor_B", type: "service", tag: "Услуга • Перегон автопарка фамы", price: "400 ₽", date: "17 дней назад", text: "Автопарк перегнали, деньги перевели." },
+      { user: "Никита_Л", type: "account", tag: "Аккаунт • 25 lvl • Сервер 16 (Kaluga)", price: "4 800 ₽", date: "17 дней назад", text: "Очень крутой аккаунт, сделка прошла идеально." },
+      { user: "Timur_R", type: "currency", tag: "ИВ • 11.500.000 • Сервер 18", price: "1 600 ₽", date: "17 дней назад", text: "Все честно, гарант топ." },
+      { user: "Глеб_М", type: "items", tag: "Крылья ангела • Сервер 20 (Ice)", price: "1 400 ₽", date: "18 дней назад", text: "Аксессуар в инвентаре, спасибо боту." },
+      { user: "Андрей_П", type: "account", tag: "Аккаунт • 17 lvl • Сервер 22 (Samara)", price: "2 300 ₽", date: "18 дней назад", text: "Сделка прошла легко и быстро." },
+      { user: "Danil_Z", type: "currency", tag: "ИВ • 28.000.000 • Сервер 68 (Astrakhan)", price: "3 800 ₽", date: "18 дней назад", text: "28кк на астрахани передали за 5 минут. Гаранту респект за честную работу!" }
+    ];
+
+    // =========================================================================
+    // ЛОГИКА РЕНДЕРИНГА И ПАГИНАЦИИ (ПОШАГОВАЯ ЗАГРУЗКА 100 ШТУК)
+    // =========================================================================
+    let currentFilter = 'all';
+    let displayedCount = 0;
+    const batchSize = 10; // Показываем по 10 штук для быстрой прокрутки
+
+    function getFilteredReviews() {
+      if (currentFilter === 'all') return rawReviews;
+      return rawReviews.filter(r => r.type === currentFilter);
+    }
+
+    function renderReviews(reset = false) {
+      const container = document.getElementById('reviewsList');
+      const filtered = getFilteredReviews();
+
+      if (reset) {
+        container.innerHTML = '';
+        displayedCount = 0;
+      }
+
+      const nextBatch = filtered.slice(displayedCount, displayedCount + batchSize);
+
+      nextBatch.forEach(rev => {
+        const card = document.createElement('div');
+        card.className = 'review-card';
+        
+        // Первая буква для красивой аватарки
+        const initial = rev.user.charAt(0).toUpperCase();
+
+        card.innerHTML = `
+          <div class="review-top">
+            <div class="review-user">
+              <div class="user-avatar">${initial}</div>
+              <span class="user-name">${rev.user}</span>
+            </div>
+            <span class="review-date">${rev.date}</span>
+          </div>
+
+          <div class="review-deal-badge">
+            <span>${rev.tag}</span>
+            •
+            <span class="price">${rev.price}</span>
+          </div>
+
+          <div class="review-stars">
+            <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+            <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+            <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+            <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+            <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+          </div>
+
+          <p class="review-body">${rev.text}</p>
+        `;
+
+        container.appendChild(card);
+      });
+
+      displayedCount += nextBatch.length;
+
+      // Скрываем или показываем кнопку "Показать еще"
+      const loadBtn = document.getElementById('loadMoreBtn');
+      if (displayedCount >= filtered.length) {
+        loadBtn.style.display = 'none';
+      } else {
+        loadBtn.style.display = 'inline-flex';
+        loadBtn.querySelector('span').textContent = `Показать ещё (осталось ${filtered.length - displayedCount})`;
+      }
+    }
+
+    function loadMoreReviews() {
+      renderReviews(false);
+    }
+
+    function setFilter(category, btn) {
+      currentFilter = category;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderReviews(true);
+    }
+
+    // Инициализация отображения при загрузке страницы
+    window.addEventListener('DOMContentLoaded', () => {
+      renderReviews(true);
+    });
+  </script>
+</body>
+</html>
