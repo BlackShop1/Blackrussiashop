@@ -201,11 +201,11 @@ const fmt=n=>Number(n).toLocaleString("ru-RU")+" $";
 function ago(ts){const m=Math.floor((Date.now()-ts)/6e4);if(m<1)return"только что";if(m<60)return m+" мин назад";const h=Math.floor(m/60);if(h<24)return h+" ч назад";return Math.floor(h/24)+" дн назад"}
 
 /* ---------- данные ---------- */
-/* Общая база: анонимное JSON-хранилище jsonblob.com (без регистрации). Его ID вписывается сюда один раз:
-   откройте сайт с адресом ...#setup, создайте хранилище и скачайте готовый index.html. */
-const BLOB_ID="01a247cf-2862-73f4-9e37-b8631c189118";
-const BASE="https://jsonblob.com/api/jsonBlob";
-const REMOTE=!!BLOB_ID;
+/* Общая база: Firebase Realtime Database (бесплатно). Адрес базы вписывается сюда один раз:
+   откройте сайт с адресом ...#setup, проверьте базу и скачайте готовый index.html. */
+const DB_URL="https://market-eea9b-default-rtdb.firebaseio.com";
+const DB=DB_URL.replace(/\/+$/,"");
+const REMOTE=!!DB;
 let loc=[];
 function clean(a){
   if(!a||typeof a!=="object")return null;
@@ -260,36 +260,38 @@ async function net(url,opt){
   if(last&&typeof last.status==="number")return last;
   throw last;
 }
-async function createBlob(){
-  const r=await fetch(BASE,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({ads:[]})});
-  if(!r.ok)throw 0;
-  const id=r.headers.get("X-jsonblob")||(r.headers.get("Location")||"").split("/").pop();
-  if(!/^[\w-]{8,}$/.test(id||""))throw 0;
-  return id;
-}
+const rowUrl=id=>DB+"/ads/"+encodeURIComponent(id)+".json";
 async function readAll(){
-  const r=await net(BASE+"/"+BLOB_ID,{headers:{Accept:"application/json"},cache:"no-store"});
+  const r=await net(DB+"/ads.json",{cache:"no-store"});
   if(!r.ok)throw new Error("GET "+r.status);
   const j=await r.json();
-  return (Array.isArray(j&&j.ads)?j.ads:[]).map(keep).filter(Boolean);
+  return Object.entries(j&&typeof j==="object"?j:{}).map(([k,v])=>keep(v&&typeof v==="object"?{...v,id:v.id||k}:null)).filter(Boolean).sort((a,b)=>b.ts-a.ts);
 }
-async function writeAll(list){
-  list=list.slice().sort((a,b)=>b.ts-a.ts).slice(0,30);
-  while(list.length>1&&JSON.stringify({ads:list}).length>900000)list.pop();
-  const r=await net(BASE+"/"+BLOB_ID,{method:"PUT",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({ads:list})});
+async function readOne(id){
+  const r=await net(rowUrl(id),{cache:"no-store"});
+  if(!r.ok)throw new Error("GET "+r.status);
+  return r.json();
+}
+async function saveOne(rec){
+  const r=await net(rowUrl(rec.id),{method:"PUT",body:JSON.stringify(rec)});
   if(!r.ok)throw new Error("PUT "+r.status);
-  return list;
 }
-/* если запись не прошла — выясняем причину: читается ли хранилище и принимает ли оно запись вообще */
-async function probe(){
-  let cur;try{cur=await readAll()}catch(e){return "r"}
-  try{const r=await fetch(BASE+"/"+BLOB_ID,{method:"PUT",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({ads:cur})});return r.ok?"size":"w"+r.status}
-  catch(e){return "w0"}
+async function dropOne(id){
+  const r=await net(rowUrl(id),{method:"DELETE"});
+  if(!r.ok)throw new Error("DELETE "+r.status);
 }
+/* метка «база менялась»: страницы опрашивают только её и не качают все фото каждые 45 секунд */
+async function touch(){try{await fetch(DB+"/last.json",{method:"PUT",body:String(Date.now())})}catch(e){}}
 function saveLocal(){try{localStorage.setItem("bm_ads",JSON.stringify(loc));return true}catch(e){return false}}
 function showLoc(){ads=loc.map(a=>({...a,local:true}));render()}
+let seen;
 async function fetchAds(){
-  try{ads=await readAll();setNote(false);render()}catch(e){setNote(true)}
+  try{
+    let v=null;
+    try{const r=await net(DB+"/last.json",{cache:"no-store"});if(r.ok)v=await r.json()}catch(e){}
+    if(seen!==undefined&&v!==null&&v===seen)return;
+    ads=await readAll();seen=v;setNote(false);render()
+  }catch(e){setNote(true)}
 }
 function setNote(on){
   const n=$("#note");n.textContent="";if(!on)return;
@@ -309,20 +311,34 @@ function init(){
 function setup(){
   const box=$("#setup"),mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e};
   box.textContent="";
-  const w=mk("div","note"),inp=document.createElement("input"),msg=mk("p","hint"),b1=mk("button","btn","Создать хранилище"),b2=mk("button","btn ghost","Скачать готовый index.html");
-  b1.type=b2.type="button";inp.placeholder="ID хранилища появится здесь";inp.setAttribute("aria-label","ID хранилища");inp.style.margin="8px 0";
-  w.append(mk("strong","","Настройка общей базы (это видите только вы)"),mk("p","","1) Нажмите «Создать хранилище». 2) Нажмите «Скачать готовый index.html» и загрузите его в репозиторий GitHub вместо старого."),inp,b1,document.createTextNode(" "),b2,msg);
+  const w=mk("div","note"),inp=document.createElement("input"),msg=mk("p","hint"),b1=mk("button","btn","Проверить базу"),b2=mk("button","btn ghost","Скачать готовый index.html");
+  b1.type=b2.type="button";b2.disabled=true;inp.placeholder="https://…firebasedatabase.app";inp.setAttribute("aria-label","Адрес базы Firebase");inp.style.margin="8px 0";
+  w.append(mk("strong","","Настройка общей базы (это видите только вы)"),mk("p","","1) Вставьте адрес базы Firebase и нажмите «Проверить базу». 2) Когда проверка пройдёт, нажмите «Скачать готовый index.html» и загрузите файл в репозиторий GitHub вместо старого."),inp,b1,document.createTextNode(" "),b2,msg);
   box.append(w);
-  b1.onclick=async()=>{b1.disabled=true;msg.textContent="Создаю…";
-    try{inp.value=await createBlob();msg.textContent="Готово! Теперь нажмите «Скачать готовый index.html»."}
-    catch(e){msg.textContent="Автоматически не получилось. Откройте jsonblob.com, вставьте {\"ads\":[]}, нажмите Save и скопируйте число/код из адреса страницы в поле выше."}
-    b1.disabled=false};
+  let ok="";
+  b1.onclick=async()=>{
+    const u=inp.value.trim().replace(/\.json.*$/,"").replace(/\/+$/,"");ok="";b2.disabled=true;
+    if(!/^https:\/\/[a-z0-9.-]+\.(firebaseio\.com|firebasedatabase\.app)$/i.test(u)){msg.textContent="Нужен адрес вида https://имя-default-rtdb.firebaseio.com — скопируйте его на вкладке Data в Realtime Database.";return}
+    b1.disabled=true;msg.textContent="Проверяю…";
+    const bad=(what,r)=>"Не получилось "+what+" (HTTP "+r.status+"). Проверьте правила базы: вкладка Rules, затем кнопка Publish.";
+    try{
+      let r=await fetch(u+"/ads.json",{cache:"no-store"});
+      if(!r.ok){msg.textContent=bad("прочитать базу",r);return}
+      r=await fetch(u+"/ads/_ping.json",{method:"PUT",body:JSON.stringify({id:"_ping",th:"x",ts:0})});
+      if(!r.ok){msg.textContent=bad("записать в базу",r);return}
+      r=await fetch(u+"/ads/_ping.json",{method:"DELETE"});
+      if(!r.ok){msg.textContent=bad("удалить из базы",r);return}
+      r=await fetch(u+"/last.json",{method:"PUT",body:String(Date.now())});
+      if(!r.ok){msg.textContent=bad("записать метку",r);return}
+      ok=u;b2.disabled=false;msg.textContent="Всё работает: чтение, запись и удаление прошли. Нажмите «Скачать готовый index.html».";
+    }catch(e){msg.textContent="Не удалось связаться с базой: проверьте адрес и интернет (код: "+(e&&e.message||"сеть")+")."}
+    finally{b1.disabled=false}
+  };
   b2.onclick=async()=>{
-    const id=inp.value.trim().replace(/^.*\//,"");
-    if(!/^[\w-]{8,}$/.test(id)){msg.textContent="Сначала получите ID хранилища.";return}
+    if(!ok)return;
     try{
       const t=await (await fetch(location.href.split("#")[0],{cache:"no-store"})).text();
-      const out=t.replace(/const BLOB_ID="[^"]*";/,'const BLOB_ID="'+id+'";');
+      const out=t.replace(/const DB_URL="[^"]*";/,'const DB_URL="'+ok+'";');
       const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([out],{type:"text/html"}));a.download="index.html";document.body.append(a);a.click();a.remove();
       msg.textContent="Файл скачан. Загрузите его в репозиторий GitHub (Add file → Upload files) и подождите минуту.";
     }catch(e){msg.textContent="Не удалось скачать. Откройте сайт по ссылке https://… (не из файла на компьютере) и повторите."}
@@ -380,9 +396,9 @@ async function del(a){
   if(!confirm("Удалить это объявление?"))return;
   try{
     if(REMOTE){
-      const list=await readAll(),x=list.find(q=>q.id===a.id);
+      const x=await readOne(a.id);
       if(!x||x.th!==await sha(tok[a.id]||""))throw 0;
-      await writeAll(list.filter(q=>q!==x));
+      await dropOne(a.id);touch();
     }else{loc=loc.filter(x=>x.id!==a.id);saveLocal()}
     ads=ads.filter(x=>x.id!==a.id);mine=mine.filter(i=>i!==a.id);saveMine();render();toast("Объявление удалено");
   }catch(e){toast("Не удалось удалить")}
@@ -423,20 +439,16 @@ $("#f").onsubmit=async e=>{
     if(REMOTE){
       const id=uid(),token=uid();
       const rec={...ad,id,th:await sha(token)};
-      const list=await writeAll([rec,...(await readAll()).filter(q=>q.id!==id)]);
-      tok[id]=token;mine.push(id);ads=list;
+      await saveOne(rec);touch();
+      tok[id]=token;mine.push(id);
+      try{ads=await readAll()}catch(e){ads=[rec,...ads.filter(q=>q.id!==id)]}
+      ads.slice(30).forEach(q=>dropOne(q.id).catch(()=>{}));ads=ads.slice(0,30);
     }else{ad.id=uid();loc.unshift(ad);if(!saveLocal()){loc.shift();throw 0}showLoc()}
     try{localStorage.setItem("bm_last",String(Date.now()))}catch(x){}
     saveMine();$("#f").reset();st.photos=[];thumbs();setKind("sell");$("#price").disabled=false;$("#dlg").close();
     st.cat="";render();toast("Объявление опубликовано")
   }catch(x){console.error(x);const c=x&&x.message?String(x.message).slice(0,60):"";
-    err("Проверяю, что именно не получается…");
-    const p=await probe(),kb=Math.round(JSON.stringify(ad).length/1024),bid=" (хранилище "+BLOB_ID.slice(0,8)+", код: "+(c||"сеть")+")";
-    err(p==="size"?"Запись в хранилище работает, но это объявление не прошло — скорее всего, оно слишком большое ("+kb+" КБ). Уберите фото или оставьте одно."+bid
-      :p==="w0"?"Хранилище читается, но не принимает запись с сайта: браузер её блокирует (CORS) или нужен ключ доступа. Хранилище нужно заменить."+bid
-      :p==="r"?"Не удаётся связаться с хранилищем. Проверьте интернет или VPN и попробуйте ещё раз."+bid
-      :p.charAt(0)==="w"?"Хранилище отклонило запись (HTTP "+p.slice(1)+"). Хранилище нужно заменить или проверить его настройки."+bid
-      :"Не удалось опубликовать. Попробуйте ещё раз или уменьшите число фото."+bid)}
+    err("Не удалось опубликовать"+(c?" (код: "+c+")":"")+". "+(/^PUT 40[13]/.test(c)?"База не разрешает запись: проверьте правила (Rules) в Firebase.":"Попробуйте ещё раз или уменьшите число фото."))}
   sub.disabled=false;
 };
 
