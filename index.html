@@ -280,6 +280,12 @@ async function writeAll(list){
   if(!r.ok)throw new Error("PUT "+r.status);
   return list;
 }
+/* если запись не прошла — выясняем причину: читается ли хранилище и принимает ли оно запись вообще */
+async function probe(){
+  let cur;try{cur=await readAll()}catch(e){return "r"}
+  try{const r=await fetch(BASE+"/"+BLOB_ID,{method:"PUT",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({ads:cur})});return r.ok?"size":"w"+r.status}
+  catch(e){return "w0"}
+}
 function saveLocal(){try{localStorage.setItem("bm_ads",JSON.stringify(loc));return true}catch(e){return false}}
 function showLoc(){ads=loc.map(a=>({...a,local:true}));render()}
 async function fetchAds(){
@@ -423,7 +429,14 @@ $("#f").onsubmit=async e=>{
     try{localStorage.setItem("bm_last",String(Date.now()))}catch(x){}
     saveMine();$("#f").reset();st.photos=[];thumbs();setKind("sell");$("#price").disabled=false;$("#dlg").close();
     st.cat="";render();toast("Объявление опубликовано")
-  }catch(x){console.error(x);const c=x&&x.message?String(x.message).slice(0,60):"";err("Не удалось опубликовать. Попробуйте ещё раз или уменьшите число фото."+(c?" (код: "+c+")":""))}
+  }catch(x){console.error(x);const c=x&&x.message?String(x.message).slice(0,60):"";
+    err("Проверяю, что именно не получается…");
+    const p=await probe(),kb=Math.round(JSON.stringify(ad).length/1024),bid=" (хранилище "+BLOB_ID.slice(0,8)+", код: "+(c||"сеть")+")";
+    err(p==="size"?"Запись в хранилище работает, но это объявление не прошло — скорее всего, оно слишком большое ("+kb+" КБ). Уберите фото или оставьте одно."+bid
+      :p==="w0"?"Хранилище читается, но не принимает запись с сайта: браузер её блокирует (CORS) или нужен ключ доступа. Хранилище нужно заменить."+bid
+      :p==="r"?"Не удаётся связаться с хранилищем. Проверьте интернет или VPN и попробуйте ещё раз."+bid
+      :p.charAt(0)==="w"?"Хранилище отклонило запись (HTTP "+p.slice(1)+"). Хранилище нужно заменить или проверить его настройки."+bid
+      :"Не удалось опубликовать. Попробуйте ещё раз или уменьшите число фото."+bid)}
   sub.disabled=false;
 };
 
