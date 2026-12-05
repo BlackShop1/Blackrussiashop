@@ -153,7 +153,7 @@ footer a{color:var(--orange);text-decoration:none}
   <select id="sort" aria-label="Сортировка"><option value="new">Сначала новые</option><option value="cheap">Сначала дешёвые</option><option value="exp">Сначала дорогие</option></select>
  </div>
  <nav class="cats" id="cats" aria-label="Разделы"></nav>
- <div id="note"></div>
+ <div id="note"></div><div id="setup"></div>
  <section class="grid" id="grid" aria-live="polite"></section>
 </main>
 
@@ -191,30 +191,56 @@ const $=s=>document.querySelector(s);
 const st={cat:"",type:"",q:"",sort:"new",kind:"sell",photos:[]};
 let ads=[],db=null,col=null,mine=[];
 try{mine=JSON.parse(localStorage.getItem("bm_mine")||"[]")}catch(e){}
-const saveMine=()=>{try{localStorage.setItem("bm_mine",JSON.stringify(mine))}catch(e){}};
+let tok={};try{tok=JSON.parse(localStorage.getItem("bm_tok")||"{}")}catch(e){}
+const saveMine=()=>{try{localStorage.setItem("bm_mine",JSON.stringify(mine));localStorage.setItem("bm_tok",JSON.stringify(tok))}catch(e){}};
 function toast(t){const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",3200)}
 const fmt=n=>Number(n).toLocaleString("ru-RU")+" $";
 function ago(ts){const m=Math.floor((Date.now()-ts)/6e4);if(m<1)return"только что";if(m<60)return m+" мин назад";const h=Math.floor(m/60);if(h<24)return h+" ч назад";return Math.floor(h/24)+" дн назад"}
 
 /* ---------- данные ---------- */
+/* Общая доска хранится на бесплатном сервисе jsonblob.com (без регистрации).
+   При первом запуске сайт сам создаёт хранилище и показывает его ID — вставьте ID сюда: */
+const BLOB_ID="";
+const API="https://jsonblob.com/api/jsonBlob";
+let BLOB=BLOB_ID;
+try{if(!BLOB)BLOB=localStorage.getItem("bm_blob")||""}catch(e){}
+const JH={"Content-Type":"application/json",Accept:"application/json"};
+const LIMIT=900000,MAXAGE=30*864e5;
+const sha=async s=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,"0")).join("");
+function clean(a){
+  if(!a||typeof a!=="object")return null;
+  const s=(v,n)=>String(v==null?"":v).slice(0,n);
+  const o={id:s(a.id,40),type:a.type==="buy"?"buy":"sell",cat:CATS.includes(a.cat)?a.cat:null,title:s(a.title,60),nick:s(a.nick,30),desc:s(a.desc,600),tg:s(a.tg,32),
+    price:Math.max(0,Math.floor(Number(a.price))||0),ts:Number(a.ts)||0,h:s(a.h,64),
+    photos:(Array.isArray(a.photos)?a.photos:[]).filter(p=>typeof p==="string"&&p.startsWith("data:image/jpeg;base64,")).slice(0,3)};
+  return o.id&&o.cat&&o.title&&/^[A-Za-z0-9_]{5,32}$/.test(o.tg)?o:null;
+}
+async function readStore(){const r=await fetch(API+"/"+BLOB,{headers:JH,cache:"no-store"});if(!r.ok)throw 0;const j=await r.json();return(Array.isArray(j.ads)?j.ads:[]).map(clean).filter(Boolean)}
+async function writeStore(list){
+  list=list.filter(a=>Date.now()-a.ts<MAXAGE).sort((x,y)=>y.ts-x.ts).slice(0,60);
+  while(list.length>1&&JSON.stringify({ads:list}).length>LIMIT)list.pop();
+  const r=await fetch(API+"/"+BLOB,{method:"PUT",headers:JH,body:JSON.stringify({ads:list})});if(!r.ok)throw 0;
+}
+async function createStore(){
+  try{const r=await fetch(API,{method:"POST",headers:JH,body:'{"ads":[]}'});
+    const id=(r.headers.get("Location")||"").split("/").pop();
+    if(r.ok&&id){BLOB=id;try{localStorage.setItem("bm_blob",id)}catch(e){}return id}}catch(e){}
+  return"";
+}
 function loadLocal(){try{ads=JSON.parse(localStorage.getItem("bm_ads")||"[]")}catch(e){ads=[]}render()}
 function saveLocal(){try{localStorage.setItem("bm_ads",JSON.stringify(ads));return true}catch(e){return false}}
+async function fetchAds(){try{ads=await readStore();setNote(false);render()}catch(e){setNote(true)}}
+function showSetup(){
+  $("#setup").innerHTML='<div class="note">Общая доска создана. Владельцу сайта: чтобы объявления видели все игроки, вставьте этот ID в файл <b>index.html</b> в строку <b>const BLOB_ID=""</b> и загрузите файл на GitHub заново. ID: <b id="bid" style="user-select:all"></b></div>';
+  $("#bid").textContent=BLOB;
+}
 async function init(){
   render();
-  let t=setTimeout(()=>{if(!db){setNote(true);loadLocal()}},6000);
-  try{
-    if(window.claude&&claude.use){
-      db=await claude.use("db");
-      if(db){
-        clearTimeout(t);setNote(false);col=db.collection("ads");
-        col.orderBy("ts","desc").limit(200).onSnapshot(s=>{ads=s.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{db=null;setNote(true);loadLocal()});
-        return;
-      }
-    }
-  }catch(e){}
-  clearTimeout(t);setNote(true);loadLocal();
+  if(!BLOB&&!(await createStore())){setNote(true);loadLocal();return}
+  if(!BLOB_ID)showSetup();
+  fetchAds();setInterval(()=>{if(!document.hidden)fetchAds()},20000);
 }
-function setNote(local){$("#note").innerHTML=local?'<div class="note">Общая доска сейчас недоступна: объявления сохраняются только в этом браузере. Войдите в Claude, чтобы видеть объявления других игроков.</div>':""}
+function setNote(on){$("#note").innerHTML=on?'<div class="note">'+(BLOB?"Не удалось загрузить объявления. Проверьте интернет и обновите страницу.":"Общую доску создать не удалось: объявления сохраняются только в этом браузере.")+"</div>":""}
 
 /* ---------- рендер ---------- */
 function drawCats(){
@@ -265,14 +291,21 @@ function render(){
 }
 async function del(a){
   if(!confirm("Удалить это объявление?"))return;
-  try{if(col)await col.doc(a.id).delete();else{ads=ads.filter(x=>x.id!==a.id);saveLocal();render()}
-    mine=mine.filter(i=>i!==a.id);saveMine();toast("Объявление удалено")}catch(e){toast("Не удалось удалить")}
+  try{
+    if(BLOB){
+      const list=await readStore(),it=list.find(x=>x.id===a.id);
+      if(!it||it.h!==await sha(tok[a.id]||""))throw 0;
+      await writeStore(list.filter(x=>x.id!==a.id));
+    }
+    ads=ads.filter(x=>x.id!==a.id);if(!BLOB)saveLocal();
+    mine=mine.filter(i=>i!==a.id);saveMine();render();toast("Объявление удалено");
+  }catch(e){toast("Не удалось удалить")}
 }
 
 /* ---------- форма ---------- */
 $("#cat").innerHTML=CATS.map(c=>`<option>${c}</option>`).join("");
 function setKind(k){st.kind=k;$("#tSell").setAttribute("aria-pressed",k==="sell");$("#tBuy").setAttribute("aria-pressed",k==="buy");
-  $("#phReq").style.display=k==="sell"?"":"none";$("#phHint").textContent=k==="sell"?"Для продажи фото обязательно. До 3 снимков.":"Для покупки фото не обязательно. До 3 снимков.";}
+  $("#phReq").style.display=k==="sell"?"":"none";$("#phHint").textContent=k==="sell"?"Для продажи фото обязательно. До 3 снимков (они сжимаются).":"Для покупки фото не обязательно. До 3 снимков.";}
 $("#tSell").onclick=()=>setKind("sell");$("#tBuy").onclick=()=>setKind("buy");
 $("#neg").onchange=e=>{$("#price").disabled=e.target.checked;if(e.target.checked)$("#price").value=""};
 $("#openForm").onclick=()=>$("#dlg").showModal();
@@ -280,8 +313,8 @@ $("#closeForm").onclick=()=>$("#dlg").close();
 function thumbs(){const t=$("#thumbs");t.innerHTML="";st.photos.forEach((p,i)=>{const d=document.createElement("div");const im=document.createElement("img");im.src=p;im.alt="Фото "+(i+1);
   const x=document.createElement("button");x.type="button";x.textContent="×";x.setAttribute("aria-label","Убрать фото");x.onclick=()=>{st.photos.splice(i,1);thumbs()};d.append(im,x);t.append(d)})}
 function shrink(file){return new Promise((ok,no)=>{const r=new FileReader();r.onerror=no;r.onload=()=>{const im=new Image();im.onerror=no;im.onload=()=>{
-  const k=Math.min(1,640/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
-  c.getContext("2d").drawImage(im,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.6))};im.src=r.result};r.readAsDataURL(file)})}
+  const k=Math.min(1,420/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+  c.getContext("2d").drawImage(im,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.5))};im.src=r.result};r.readAsDataURL(file)})}
 $("#files").onchange=async e=>{
   for(const f of [...e.target.files]){if(st.photos.length>=3)break;if(!f.type.startsWith("image/"))continue;try{st.photos.push(await shrink(f))}catch(x){}}
   e.target.value="";thumbs()};
@@ -297,11 +330,16 @@ $("#f").onsubmit=async e=>{
   if(st.kind==="sell"&&!st.photos.length)return err("Для продажи нужно прикрепить хотя бы одно фото.");
   err("");
   const ad={type:st.kind,cat:$("#cat").value,title,nick,desc,tg,price:neg?0:price,photos:st.photos.slice(),ts:Date.now()};
-  if(JSON.stringify(ad).length>230000)return err("Фото слишком тяжёлые. Загрузите меньше снимков.");
+  let last=0;try{last=+localStorage.getItem("bm_last")||0}catch(x){}
+  if(Date.now()-last<60000)return err("Подождите минуту перед следующим объявлением.");
   const sub=$("#sub");sub.disabled=true;
   try{
-    if(col){const r=await col.add(ad);mine.push(r.id)}
-    else{ad.id="l"+ad.ts;ads.unshift(ad);if(!saveLocal()){ads.shift();throw 0}mine.push(ad.id)}
+    if(BLOB){
+      const id=crypto.randomUUID(),token=crypto.randomUUID(),list=await readStore();
+      await writeStore([{id,type:ad.type,cat:ad.cat,title,nick,desc,tg,price:ad.price,photos:ad.photos,ts:ad.ts,h:await sha(token)},...list]);
+      tok[id]=token;mine.push(id);await fetchAds();
+    }else{ad.id="l"+ad.ts;ads.unshift(ad);if(!saveLocal()){ads.shift();throw 0}mine.push(ad.id)}
+    try{localStorage.setItem("bm_last",String(Date.now()))}catch(x){}
     saveMine();$("#f").reset();st.photos=[];thumbs();setKind("sell");$("#price").disabled=false;$("#dlg").close();
     st.cat="";render();toast("Объявление опубликовано")
   }catch(x){err("Не удалось опубликовать. Попробуйте ещё раз или уменьшите число фото.")}
