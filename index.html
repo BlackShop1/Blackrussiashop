@@ -192,7 +192,7 @@ footer a{color:var(--orange);text-decoration:none}
 const CATS=["Дома","Квартиры","Бизнесы","Машины","Скины","Сим карты","Номерные знаки","Аксессуары"];
 const $=s=>document.querySelector(s);
 const st={cat:"",type:"",q:"",sort:"new",kind:"sell",photos:[]};
-let ads=[],db=null,col=null,mine=[];
+let ads=[],mine=[];
 try{mine=JSON.parse(localStorage.getItem("bm_mine")||"[]")}catch(e){}
 let tok={};try{tok=JSON.parse(localStorage.getItem("bm_tok")||"{}")}catch(e){}
 const saveMine=()=>{try{localStorage.setItem("bm_mine",JSON.stringify(mine));localStorage.setItem("bm_tok",JSON.stringify(tok))}catch(e){}};
@@ -201,30 +201,46 @@ const fmt=n=>Number(n).toLocaleString("ru-RU")+" $";
 function ago(ts){const m=Math.floor((Date.now()-ts)/6e4);if(m<1)return"только что";if(m<60)return m+" мин назад";const h=Math.floor(m/60);if(h<24)return h+" ч назад";return Math.floor(h/24)+" дн назад"}
 
 /* ---------- данные ---------- */
-/* Общая база (текстовая таблица, фото внутри неё как base64-код) на бесплатном Supabase.
-   Вставьте сюда адрес проекта и публичный ключ (Project Settings → API). */
-const SUPABASE_URL="";   /* например https://abcd1234.supabase.co */
-const SUPABASE_KEY="";   /* anon public key */
-const REMOTE=!!(SUPABASE_URL&&SUPABASE_KEY);
-const H={apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY};
-const COLS="id,type,cat,title,nick,descr,tg,price,photos,ts";
+/* Общая база: анонимное JSON-хранилище jsonblob.com (без регистрации). Его ID вписывается сюда один раз:
+   откройте сайт с адресом ...#setup, создайте хранилище и скачайте готовый index.html. */
+const BLOB_ID="";
+const BASE="https://jsonblob.com/api/jsonBlob";
+const REMOTE=!!BLOB_ID;
 let loc=[];
 function clean(a){
   if(!a||typeof a!=="object")return null;
   const s=(v,n)=>String(v==null?"":v).slice(0,n);
   const o={id:s(a.id,40),type:a.type==="buy"?"buy":"sell",cat:CATS.includes(a.cat)?a.cat:null,title:s(a.title,60),nick:s(a.nick,30),desc:s(a.desc!=null?a.desc:a.descr,600),tg:s(a.tg,32),
     price:Math.max(0,Math.floor(Number(a.price))||0),ts:Number(a.ts)||0,
-    photos:(Array.isArray(a.photos)?a.photos:[]).filter(p=>typeof p==="string"&&p.startsWith("data:image/jpeg;base64,")).slice(0,3)};
+    photos:(Array.isArray(a.photos)?a.photos:[]).filter(p=>typeof p==="string"&&p.startsWith("data:image/jpeg;base64,")&&p.length<60000).slice(0,3)};
   return o.id&&o.cat&&o.title&&/^[A-Za-z0-9_]{5,32}$/.test(o.tg)?o:null;
+}
+const keep=a=>{const c=clean(a);return c?{...c,th:String(a.th||"").slice(0,64)}:null};
+async function sha(s){return [...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,"0")).join("")}
+async function createBlob(){
+  const r=await fetch(BASE,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({ads:[]})});
+  if(!r.ok)throw 0;
+  const id=r.headers.get("X-jsonblob")||(r.headers.get("Location")||"").split("/").pop();
+  if(!/^[\w-]{8,}$/.test(id||""))throw 0;
+  return id;
+}
+async function readAll(){
+  const r=await fetch(BASE+"/"+BLOB_ID,{headers:{Accept:"application/json"},cache:"no-store"});
+  if(!r.ok)throw 0;
+  const j=await r.json();
+  return (Array.isArray(j&&j.ads)?j.ads:[]).map(keep).filter(Boolean);
+}
+async function writeAll(list){
+  list=list.slice().sort((a,b)=>b.ts-a.ts).slice(0,30);
+  while(list.length>1&&JSON.stringify({ads:list}).length>900000)list.pop();
+  const r=await fetch(BASE+"/"+BLOB_ID,{method:"PUT",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({ads:list})});
+  if(!r.ok)throw 0;
+  return list;
 }
 function saveLocal(){try{localStorage.setItem("bm_ads",JSON.stringify(loc));return true}catch(e){return false}}
 function showLoc(){ads=loc.map(a=>({...a,local:true}));render()}
 async function fetchAds(){
-  try{
-    const r=await fetch(SUPABASE_URL+"/rest/v1/ads?select="+COLS+"&order=ts.desc&limit=60",{headers:H});
-    if(!r.ok)throw 0;
-    ads=(await r.json()).map(clean).filter(Boolean);setNote(false);render();
-  }catch(e){setNote(true)}
+  try{ads=await readAll();setNote(false);render()}catch(e){setNote(true)}
 }
 function setNote(on){
   const n=$("#note");n.textContent="";if(!on)return;
@@ -238,7 +254,30 @@ function init(){
     try{loc=JSON.parse(localStorage.getItem("bm_ads")||"[]").map(clean).filter(Boolean)}catch(e){loc=[]}
     setNote(true);showLoc();return;
   }
-  fetchAds();setInterval(()=>{if(!document.hidden)fetchAds()},20000);
+  fetchAds();setInterval(()=>{if(!document.hidden)fetchAds()},45000);
+}
+/* страница настройки: откройте сайт с #setup в конце адреса */
+function setup(){
+  const box=$("#setup"),mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e};
+  box.textContent="";
+  const w=mk("div","note"),inp=document.createElement("input"),msg=mk("p","hint"),b1=mk("button","btn","Создать хранилище"),b2=mk("button","btn ghost","Скачать готовый index.html");
+  b1.type=b2.type="button";inp.placeholder="ID хранилища появится здесь";inp.setAttribute("aria-label","ID хранилища");inp.style.margin="8px 0";
+  w.append(mk("strong","","Настройка общей базы (это видите только вы)"),mk("p","","1) Нажмите «Создать хранилище». 2) Нажмите «Скачать готовый index.html» и загрузите его в репозиторий GitHub вместо старого."),inp,b1,document.createTextNode(" "),b2,msg);
+  box.append(w);
+  b1.onclick=async()=>{b1.disabled=true;msg.textContent="Создаю…";
+    try{inp.value=await createBlob();msg.textContent="Готово! Теперь нажмите «Скачать готовый index.html»."}
+    catch(e){msg.textContent="Автоматически не получилось. Откройте jsonblob.com, вставьте {\"ads\":[]}, нажмите Save и скопируйте число/код из адреса страницы в поле выше."}
+    b1.disabled=false};
+  b2.onclick=async()=>{
+    const id=inp.value.trim().replace(/^.*\//,"");
+    if(!/^[\w-]{8,}$/.test(id)){msg.textContent="Сначала получите ID хранилища.";return}
+    try{
+      const t=await (await fetch(location.href.split("#")[0],{cache:"no-store"})).text();
+      const out=t.replace(/const BLOB_ID="[^"]*";/,'const BLOB_ID="'+id+'";');
+      const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([out],{type:"text/html"}));a.download="index.html";document.body.append(a);a.click();a.remove();
+      msg.textContent="Файл скачан. Загрузите его в репозиторий GitHub (Add file → Upload files) и подождите минуту.";
+    }catch(e){msg.textContent="Не удалось скачать. Откройте сайт по ссылке https://… (не из файла на компьютере) и повторите."}
+  };
 }
 
 /* ---------- рендер ---------- */
@@ -292,8 +331,9 @@ async function del(a){
   if(!confirm("Удалить это объявление?"))return;
   try{
     if(REMOTE){
-      const r=await fetch(SUPABASE_URL+"/rest/v1/rpc/delete_ad",{method:"POST",headers:{...H,"Content-Type":"application/json"},body:JSON.stringify({p_id:a.id,p_token:tok[a.id]||""})});
-      if(!r.ok||(await r.json())!==true)throw 0;
+      const list=await readAll(),x=list.find(q=>q.id===a.id);
+      if(!x||x.th!==await sha(tok[a.id]||""))throw 0;
+      await writeAll(list.filter(q=>q!==x));
     }else{loc=loc.filter(x=>x.id!==a.id);saveLocal()}
     ads=ads.filter(x=>x.id!==a.id);mine=mine.filter(i=>i!==a.id);saveMine();render();toast("Объявление удалено");
   }catch(e){toast("Не удалось удалить")}
@@ -310,8 +350,8 @@ $("#closeForm").onclick=()=>$("#dlg").close();
 function thumbs(){const t=$("#thumbs");t.innerHTML="";st.photos.forEach((p,i)=>{const d=document.createElement("div");const im=document.createElement("img");im.src=p;im.alt="Фото "+(i+1);
   const x=document.createElement("button");x.type="button";x.textContent="×";x.setAttribute("aria-label","Убрать фото");x.onclick=()=>{st.photos.splice(i,1);thumbs()};d.append(im,x);t.append(d)})}
 function shrink(file){return new Promise((ok,no)=>{const r=new FileReader();r.onerror=no;r.onload=()=>{const im=new Image();im.onerror=no;im.onload=()=>{
-  const k=Math.min(1,360/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
-  c.getContext("2d").drawImage(im,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.5))};im.src=r.result};r.readAsDataURL(file)})}
+  const k=Math.min(1,320/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+  c.getContext("2d").drawImage(im,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.45))};im.src=r.result};r.readAsDataURL(file)})}
 $("#files").onchange=async e=>{
   for(const f of [...e.target.files]){if(st.photos.length>=3)break;if(!f.type.startsWith("image/"))continue;try{st.photos.push(await shrink(f))}catch(x){}}
   e.target.value="";thumbs()};
@@ -333,10 +373,9 @@ $("#f").onsubmit=async e=>{
   try{
     if(REMOTE){
       const id=crypto.randomUUID(),token=crypto.randomUUID();
-      const r=await fetch(SUPABASE_URL+"/rest/v1/ads",{method:"POST",headers:{...H,"Content-Type":"application/json",Prefer:"return=minimal"},
-        body:JSON.stringify({id,token,type:ad.type,cat:ad.cat,title,nick,descr:desc,tg,price:ad.price,photos:ad.photos})});
-      if(!r.ok)throw 0;
-      tok[id]=token;mine.push(id);await fetchAds();
+      const rec={...ad,id,th:await sha(token)};
+      const list=await writeAll([rec,...(await readAll()).filter(q=>q.id!==id)]);
+      tok[id]=token;mine.push(id);ads=list;
     }else{ad.id=crypto.randomUUID();loc.unshift(ad);if(!saveLocal()){loc.shift();throw 0}showLoc()}
     try{localStorage.setItem("bm_last",String(Date.now()))}catch(x){}
     saveMine();$("#f").reset();st.photos=[];thumbs();setKind("sell");$("#price").disabled=false;$("#dlg").close();
@@ -364,7 +403,7 @@ const STAFF=[
     const s=document.createElement("strong");s.textContent=n;const t=document.createElement("span");t.textContent="@"+u;a.append(s,t);g.append(a)});
   root.append(g)})})();
 $("#lg2").src=$("#lg1").src;
-init();
+init();if(location.hash==="#setup")setup();
 </script>
 </body>
 </html>
