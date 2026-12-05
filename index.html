@@ -161,7 +161,7 @@ footer a{color:var(--orange);text-decoration:none}
 </main>
 
 <section class="wrap" id="admins"><h2 class="st">Администрация чата</h2><p class="stn">Список администрации может изменяться.</p><div id="staff"></div></section>
-<footer><div class="wrap">Black Market | Minsk · <a href="https://t.me/MinskBRchat" target="_blank" rel="noopener noreferrer">Наш чат в Telegram</a> · <a href="#admin">Для админов</a></div></footer>
+<footer><div class="wrap">Black Market | Minsk · <a href="https://t.me/MinskBRchat" target="_blank" rel="noopener noreferrer">Наш чат в Telegram</a></div></footer>
 
 
 <dialog id="dlg">
@@ -186,16 +186,6 @@ footer a{color:var(--orange);text-decoration:none}
   <button class="btn" id="sub" type="submit">Опубликовать</button>
  </form>
 </dialog>
-<dialog id="shd"><div class="fh"><h2>Объявление сохранено</h2><button class="x" type="button" id="shx" aria-label="Закрыть">×</button></div>
- <div class="pad"><p style="margin:0">Сейчас его видите только вы. Чтобы увидели все игроки, скачайте файл и отправьте его админу в Telegram: он добавит объявление на сайт.</p>
- <button class="btn" id="shDl" type="button">Скачать файл объявления</button>
- <a class="btn tg" id="shTg" target="_blank" rel="noopener noreferrer">Отправить админу</a></div></dialog>
-<dialog id="adm"><div class="fh"><h2>Панель админа</h2><button class="x" type="button" id="admx" aria-label="Закрыть">×</button></div>
- <div class="pad"><p class="hint" style="margin:0">1) Загрузите файлы объявлений от игроков. 2) Удалите лишнее. 3) Скачайте ads.json и замените им файл ads.json в репозитории GitHub.</p>
- <input id="admFiles" type="file" accept=".json,application/json" multiple>
- <div id="admList"></div>
- <button class="btn" id="admSave" type="button">Скачать ads.json</button>
- <button class="btn ghost" id="admOld" type="button">Убрать старше 30 дней</button></div></dialog>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -211,74 +201,44 @@ const fmt=n=>Number(n).toLocaleString("ru-RU")+" $";
 function ago(ts){const m=Math.floor((Date.now()-ts)/6e4);if(m<1)return"только что";if(m<60)return m+" мин назад";const h=Math.floor(m/60);if(h<24)return h+" ч назад";return Math.floor(h/24)+" дн назад"}
 
 /* ---------- данные ---------- */
-/* База данных — обычный текстовый файл ads.json рядом с index.html. Фото лежат внутри него как base64-код. */
-const ADMIN_TG="kiromad";          /* кому игроки отправляют файлы объявлений */
-const MAXAGE=30*864e5;
-let pub=[],loc=[];
+/* Общая база (текстовая таблица, фото внутри неё как base64-код) на бесплатном Supabase.
+   Вставьте сюда адрес проекта и публичный ключ (Project Settings → API). */
+const SUPABASE_URL="";   /* например https://abcd1234.supabase.co */
+const SUPABASE_KEY="";   /* anon public key */
+const REMOTE=!!(SUPABASE_URL&&SUPABASE_KEY);
+const H={apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY};
+const COLS="id,type,cat,title,nick,descr,tg,price,photos,ts";
+let loc=[];
 function clean(a){
   if(!a||typeof a!=="object")return null;
   const s=(v,n)=>String(v==null?"":v).slice(0,n);
-  const o={id:s(a.id,40),type:a.type==="buy"?"buy":"sell",cat:CATS.includes(a.cat)?a.cat:null,title:s(a.title,60),nick:s(a.nick,30),desc:s(a.desc,600),tg:s(a.tg,32),
+  const o={id:s(a.id,40),type:a.type==="buy"?"buy":"sell",cat:CATS.includes(a.cat)?a.cat:null,title:s(a.title,60),nick:s(a.nick,30),desc:s(a.desc!=null?a.desc:a.descr,600),tg:s(a.tg,32),
     price:Math.max(0,Math.floor(Number(a.price))||0),ts:Number(a.ts)||0,
     photos:(Array.isArray(a.photos)?a.photos:[]).filter(p=>typeof p==="string"&&p.startsWith("data:image/jpeg;base64,")).slice(0,3)};
   return o.id&&o.cat&&o.title&&/^[A-Za-z0-9_]{5,32}$/.test(o.tg)?o:null;
 }
 function saveLocal(){try{localStorage.setItem("bm_ads",JSON.stringify(loc));return true}catch(e){return false}}
-function merge(){const ids=new Set(pub.map(a=>a.id));ads=[...pub,...loc.filter(a=>!ids.has(a.id)).map(a=>({...a,local:true}))]}
-function download(name,text){
-  const u=URL.createObjectURL(new Blob([text],{type:"application/json"}));
-  const a=document.createElement("a");a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
-}
+function showLoc(){ads=loc.map(a=>({...a,local:true}));render()}
 async function fetchAds(){
   try{
-    const r=await fetch("ads.json?v="+Date.now(),{cache:"no-store"});
-    if(r.ok){const j=await r.json();pub=(Array.isArray(j.ads)?j.ads:[]).map(clean).filter(Boolean);setNote(false)}
-    else if(r.status===404){pub=[];setNote(false)}
-    else throw 0;
+    const r=await fetch(SUPABASE_URL+"/rest/v1/ads?select="+COLS+"&order=ts.desc&limit=60",{headers:H});
+    if(!r.ok)throw 0;
+    ads=(await r.json()).map(clean).filter(Boolean);setNote(false);render();
   }catch(e){setNote(true)}
-  const ids=new Set(pub.map(a=>a.id));loc=loc.filter(a=>!ids.has(a.id));saveLocal();
-  merge();render();
 }
 function setNote(on){
   const n=$("#note");n.textContent="";if(!on)return;
   const d=document.createElement("div");d.className="note";
-  d.textContent="Не удалось загрузить файл ads.json. Откройте сайт по ссылке GitHub Pages и обновите страницу.";n.append(d);
+  d.textContent=REMOTE?"Не удалось загрузить объявления. Проверьте интернет и обновите страницу.":"Общая доска ещё не подключена: объявления сохраняются только в этом браузере.";
+  n.append(d);
 }
-function share(ad){
-  $("#shDl").onclick=()=>download("ad-"+ad.id.slice(0,8)+".json",JSON.stringify({ads:[ad]}));
-  $("#shTg").href="https://t.me/"+ADMIN_TG;$("#shd").showModal();
-}
-$("#shx").onclick=()=>$("#shd").close();
-
-/* панель админа: #admin */
-const adm={list:[]};
-function admDraw(){
-  const L=$("#admList");L.textContent="";
-  adm.list.forEach(a=>{const r=document.createElement("div");r.className="admrow";const t=document.createElement("span");
-    t.textContent=(a.type==="buy"?"Куплю":"Продаю")+" · "+a.cat+" · "+a.title+" · "+a.nick;
-    const b=document.createElement("button");b.type="button";b.className="btn ghost";b.textContent="Удалить";
-    b.onclick=()=>{adm.list=adm.list.filter(x=>x!==a);admDraw()};r.append(t,b);L.append(r)});
-  if(!adm.list.length)L.textContent="Пока пусто.";
-}
-function admOpen(){adm.list=pub.slice();admDraw();$("#adm").showModal()}
-$("#admx").onclick=()=>$("#adm").close();
-$("#adm").onclose=()=>{if(location.hash==="#admin")history.replaceState(null,"",location.pathname+location.search)};
-$("#admFiles").onchange=async e=>{
-  for(const f of e.target.files){
-    try{const j=JSON.parse(await f.text());const arr=Array.isArray(j)?j:Array.isArray(j.ads)?j.ads:[j];
-      arr.map(clean).filter(Boolean).forEach(a=>{if(!adm.list.some(x=>x.id===a.id))adm.list.unshift(a)})}
-    catch(x){toast("Файл "+f.name+" не подошёл")}
-  }
-  e.target.value="";admDraw();
-};
-$("#admOld").onclick=()=>{adm.list=adm.list.filter(a=>Date.now()-a.ts<MAXAGE);admDraw()};
-$("#admSave").onclick=()=>download("ads.json",JSON.stringify({ads:adm.list.slice().sort((x,y)=>y.ts-x.ts)}));
-addEventListener("hashchange",()=>{if(location.hash==="#admin")admOpen()});
-
 function init(){
-  try{loc=JSON.parse(localStorage.getItem("bm_ads")||"[]").map(clean).filter(Boolean)}catch(e){loc=[]}
-  merge();render();fetchAds();
-  if(location.hash==="#admin")admOpen();
+  render();
+  if(!REMOTE){
+    try{loc=JSON.parse(localStorage.getItem("bm_ads")||"[]").map(clean).filter(Boolean)}catch(e){loc=[]}
+    setNote(true);showLoc();return;
+  }
+  fetchAds();setInterval(()=>{if(!document.hidden)fetchAds()},20000);
 }
 
 /* ---------- рендер ---------- */
@@ -309,11 +269,11 @@ function card(a){
   const d=document.createElement("p");d.className="desc";d.textContent=a.desc;
   const pr=document.createElement("div");pr.className="price"+(a.price?"":" neg");pr.textContent=a.price?fmt(a.price):"Цена договорная";
   const m=document.createElement("div");m.className="meta";
-  const s1=document.createElement("span");s1.textContent=a.nick;const s2=document.createElement("span");s2.textContent=ago(a.ts)+(a.local?" · ждёт публикации":"");m.append(s1,s2);
+  const s1=document.createElement("span");s1.textContent=a.nick;const s2=document.createElement("span");s2.textContent=ago(a.ts)+(a.local?" · только у вас":"");m.append(s1,s2);
   const ac=document.createElement("div");ac.className="acts";
   const l=document.createElement("a");l.className="btn";l.href="https://t.me/"+encodeURIComponent(a.tg);l.target="_blank";l.rel="noopener noreferrer";
   l.textContent=a.type==="buy"?"Написать покупателю":"Написать продавцу";ac.append(l);
-  if(a.local){const x=document.createElement("button");x.type="button";x.className="btn ghost del";x.textContent="Удалить";x.onclick=()=>del(a);ac.append(x)}
+  if(a.local||mine.includes(a.id)){const x=document.createElement("button");x.type="button";x.className="btn ghost del";x.textContent="Удалить";x.onclick=()=>del(a);ac.append(x)}
   b.append(cat,h,d,pr,m,ac);c.append(ph,b);return c;
 }
 function render(){
@@ -328,9 +288,15 @@ function render(){
   if(!list.length){g.innerHTML='<div class="empty"><strong>Здесь пока пусто</strong>Нет объявлений по этому запросу. Станьте первым — нажмите «Подать объявление».</div>';return}
   list.forEach(a=>g.append(card(a)));
 }
-function del(a){
-  if(!confirm("Удалить это объявление с вашего устройства?"))return;
-  loc=loc.filter(x=>x.id!==a.id);saveLocal();merge();render();toast("Объявление удалено");
+async function del(a){
+  if(!confirm("Удалить это объявление?"))return;
+  try{
+    if(REMOTE){
+      const r=await fetch(SUPABASE_URL+"/rest/v1/rpc/delete_ad",{method:"POST",headers:{...H,"Content-Type":"application/json"},body:JSON.stringify({p_id:a.id,p_token:tok[a.id]||""})});
+      if(!r.ok||(await r.json())!==true)throw 0;
+    }else{loc=loc.filter(x=>x.id!==a.id);saveLocal()}
+    ads=ads.filter(x=>x.id!==a.id);mine=mine.filter(i=>i!==a.id);saveMine();render();toast("Объявление удалено");
+  }catch(e){toast("Не удалось удалить")}
 }
 
 /* ---------- форма ---------- */
@@ -344,7 +310,7 @@ $("#closeForm").onclick=()=>$("#dlg").close();
 function thumbs(){const t=$("#thumbs");t.innerHTML="";st.photos.forEach((p,i)=>{const d=document.createElement("div");const im=document.createElement("img");im.src=p;im.alt="Фото "+(i+1);
   const x=document.createElement("button");x.type="button";x.textContent="×";x.setAttribute("aria-label","Убрать фото");x.onclick=()=>{st.photos.splice(i,1);thumbs()};d.append(im,x);t.append(d)})}
 function shrink(file){return new Promise((ok,no)=>{const r=new FileReader();r.onerror=no;r.onload=()=>{const im=new Image();im.onerror=no;im.onload=()=>{
-  const k=Math.min(1,420/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+  const k=Math.min(1,360/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
   c.getContext("2d").drawImage(im,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.5))};im.src=r.result};r.readAsDataURL(file)})}
 $("#files").onchange=async e=>{
   for(const f of [...e.target.files]){if(st.photos.length>=3)break;if(!f.type.startsWith("image/"))continue;try{st.photos.push(await shrink(f))}catch(x){}}
@@ -365,11 +331,17 @@ $("#f").onsubmit=async e=>{
   if(Date.now()-last<60000)return err("Подождите минуту перед следующим объявлением.");
   const sub=$("#sub");sub.disabled=true;
   try{
-    ad.id=crypto.randomUUID();loc.unshift(ad);if(!saveLocal()){loc.shift();throw 0}merge();
+    if(REMOTE){
+      const id=crypto.randomUUID(),token=crypto.randomUUID();
+      const r=await fetch(SUPABASE_URL+"/rest/v1/ads",{method:"POST",headers:{...H,"Content-Type":"application/json",Prefer:"return=minimal"},
+        body:JSON.stringify({id,token,type:ad.type,cat:ad.cat,title,nick,descr:desc,tg,price:ad.price,photos:ad.photos})});
+      if(!r.ok)throw 0;
+      tok[id]=token;mine.push(id);await fetchAds();
+    }else{ad.id=crypto.randomUUID();loc.unshift(ad);if(!saveLocal()){loc.shift();throw 0}showLoc()}
     try{localStorage.setItem("bm_last",String(Date.now()))}catch(x){}
     saveMine();$("#f").reset();st.photos=[];thumbs();setKind("sell");$("#price").disabled=false;$("#dlg").close();
-    st.cat="";render();share(ad)
-  }catch(x){err("Не удалось сохранить объявление. Уменьшите число фото и попробуйте ещё раз.")}
+    st.cat="";render();toast("Объявление опубликовано")
+  }catch(x){err("Не удалось опубликовать. Попробуйте ещё раз или уменьшите число фото.")}
   sub.disabled=false;
 };
 
