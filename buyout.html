@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Скупка | Black Market</title><link rel="icon" href="logo.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"></head><body>
+<header id="hdr"></header>
+<main class="wrap" id="ads"><h2 class="st">Скупка</h2><p class="stn">Игроки и организации, которые постоянно скупают дома, машины, бизнесы и другие вещи. Подайте свою скупку — вас найдут.</p><div class="hb" style="margin:14px 0"><button class="btn" id="openForm" type="button">+ Подать скупку</button></div><div class="tools"><div class="search"><input id="q" type="search" placeholder="Быстрый поиск: дом, BMW, номер, ник…" aria-label="Поиск"></div><select hidden id="tf" aria-label="Тип объявления"><option value="">Все объявления</option><option value="sell">Только продажа</option><option value="buy">Только покупка</option></select><select id="sf" aria-label="Сервер"><option value="">Все серверы</option></select><select id="sort" aria-label="Сортировка"><option value="new">Сначала новые</option><option value="cheap">Сначала дешёвые</option><option value="exp">Сначала дорогие</option></select></div><details class="fpanel" id="fp"><summary>Фильтры</summary><div class="fpg"><div><label for="pmin">Цена от, $</label><input id="pmin" type="number" min="0" inputmode="numeric" placeholder="0"></div><div><label for="pmax">Цена до, $</label><input id="pmax" type="number" min="0" inputmode="numeric" placeholder="без ограничения"></div><div><label for="per">Период</label><select id="per"><option value="0">За всё время</option><option value="86400000">За сутки</option><option value="604800000">За неделю</option><option value="2592000000">За месяц</option></select></div><div><label for="nickf">Ник или @telegram</label><input id="nickf" autocapitalize="off" placeholder="Nick_Name"></div><div><label class="chk"><input type="checkbox" id="phf"> Только с фото</label></div></div><button class="btn ghost" id="frs" type="button" style="margin-top:12px">Сбросить всё</button></details>
+<nav class="cats" id="cats"></nav><div id="note"></div><section class="grid" id="grid" aria-live="polite"></section></main>
+<dialog id="dlg">
+ <div class="fh"><h2>Новая скупка</h2><button class="x" type="button" id="closeForm" aria-label="Закрыть">×</button></div>
+ <form id="f" novalidate>
+  <div hidden><span class="lb">Что вы хотите?</span>
+   <div class="seg"><button type="button" id="tSell" aria-pressed="true">Продаю</button><button type="button" class="b" id="tBuy" aria-pressed="false">Куплю</button></div></div>
+  <div><label for="srv">Ваш сервер <span class="req">*</span></label><select id="srv"><option value="">Выберите сервер…</option></select></div>
+  <div><label for="cat">Раздел <span class="req">*</span></label><select id="cat"></select></div>
+  <div><label for="title">Название <span class="req">*</span></label><input id="title" maxlength="60" placeholder="Например: Дом в Рублёвке, 3 этажа"></div>
+  <div class="row">
+   <div><label for="nick">Ваш игровой ник <span class="req">*</span></label><input id="nick" maxlength="30" placeholder="Nick_Name"></div>
+   <div><label for="tg">Telegram юзернейм <span class="req">*</span></label><input id="tg" maxlength="33" placeholder="@username" autocapitalize="off"></div>
+  </div>
+  <div><label for="desc">Описание <span class="req">*</span></label><textarea id="desc" rows="4" maxlength="600" placeholder="Состояние, особенности, как договоримся"></textarea></div>
+  <div><label for="price">Цена, $ <span class="req">*</span></label><input id="price" type="number" inputmode="numeric" min="1" step="1" placeholder="Например: 1500000">
+   <label class="chk"><input type="checkbox" id="neg"> Цена договорная</label></div>
+  <div><span class="lb">Фото <span class="req" id="phReq">*</span></span>
+   <input id="files" type="file" accept="image/*" multiple>
+   <div class="hint" id="phHint">Для продажи фото обязательно. До 3 снимков.</div>
+   <div class="thumbs" id="thumbs"></div></div>
+  <div class="err" id="err" role="alert"></div>
+  <button class="btn" id="sub" type="submit">Опубликовать</button>
+ </form>
+</dialog>
+<div class="lbv" id="lb" hidden role="dialog" aria-modal="true" aria-label="Просмотр фото" tabindex="-1">
+ <div class="lbs" id="lbStage"><img id="lbImg" alt="" draggable="false"></div>
+ <button class="lbx" type="button" id="lbClose" aria-label="Закрыть">×</button>
+ <button class="lbn l" type="button" id="lbPrev" aria-label="Предыдущее фото">‹</button>
+ <button class="lbn r" type="button" id="lbNext" aria-label="Следующее фото">›</button>
+ <div class="lbi"><span id="lbCnt"></span><span id="lbHint" hidden>Загружаю в полном качестве…</span></div>
+</div>
+
+
+<footer id="ftr"></footer>
+<div class="toast" id="toast" role="status"></div>
+<script>window.CFG={page:"buyout",node:"buyouts",forceBuy:1,tag:"СКУПКА"}</script>
+<script src="common.js"></script>
+<script src="ads.js"></script>
+</body></html>

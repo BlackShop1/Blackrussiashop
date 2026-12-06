@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Тех-админ | Black Market</title><link rel="icon" href="logo.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"></head><body>
+<div id="adm" hidden>
+<header>
+ <div class="top wrap">
+  <div class="brand"><img id="admLogo" alt=""><span>Black Market<small>Тех-админ</small></span></div>
+  <a class="btn dark sm" id="toSite" href="index.html">На сайт</a>
+  <button class="btn sm" id="out" type="button" hidden>Выйти</button>
+ </div>
+ <div class="flag"></div>
+</header>
+<main class="wrap">
+ <section id="login" hidden>
+  <form class="box login" id="lf" novalidate>
+   <h2 class="st">Вход</h2>
+   <div><label for="alg">Логин</label><input id="alg" autocomplete="username" autocapitalize="off" spellcheck="false"></div>
+   <div><label for="pw">Пароль</label><input id="pw" type="password" autocomplete="current-password"></div>
+   <div class="err" id="lerr" role="alert"></div>
+   <button class="btn" id="lbtn" type="submit">Войти</button>
+  </form>
+ </section>
+ <section id="panel" hidden>
+  <div class="tabs" role="tablist">
+   <button type="button" data-t="bn" aria-pressed="true">Баннеры<b id="nB">0</b></button>
+   <button type="button" data-t="ads" aria-pressed="false">Объявления<b id="nA">0</b></button>
+  </div>
+  <div id="tBn">
+   <h2 class="st">Баннеры <small id="bCount"></small></h2>
+   <p class="stn">До 5 баннеров. Они показываются на главной под кнопками «Подать объявление» и «Наш чат» по очереди.</p>
+   <div class="list" id="bList"></div>
+   <form class="box" id="bf" novalidate>
+    <h3 class="st" style="font-size:20px">Добавить баннер</h3>
+    <div><span class="lbl">Тип</span><div class="seg"><button type="button" id="kImg" aria-pressed="true">Фото</button><button type="button" id="kVid" aria-pressed="false">Видео</button></div></div>
+    <div><label for="bFile">Файл с телефона / компьютера</label><input id="bFile" type="file" accept="image/*">
+     <div class="hint" id="bHint">Фото лучше горизонтальное, примерно 2,4 : 1 (например 1800×750). Оно автоматически сожмётся.</div></div>
+    <div><label for="bUrl">…или ссылка на файл</label><input id="bUrl" inputmode="url" autocapitalize="off" placeholder="https://…/banner.jpg"></div>
+    <div class="pv" id="bPrev" hidden></div>
+    <div class="row">
+     <div><label for="bLink">Ссылка при нажатии</label><input id="bLink" inputmode="url" autocapitalize="off" placeholder="https://t.me/…"><div class="hint">Пусто — баннер не кликабельный.</div></div>
+     <div id="secRow"><label for="bSec">Сколько секунд показывать</label><input id="bSec" type="number" min="3" max="30" value="6"></div>
+    </div>
+    <div class="err" id="berr" role="alert"></div>
+    <button class="btn" id="bbtn" type="submit">Добавить баннер</button>
+   </form>
+  </div>
+  <div id="tAds" hidden>
+   <h2 class="st">Объявления <small id="aCount"></small></h2>
+   <p class="stn">Админ может удалить любое объявление. Нажмите на фото, чтобы посмотреть объявление целиком.</p>
+   <div class="bar">
+    <input id="aq" type="search" placeholder="Поиск: название, ник, @telegram, текст…" aria-label="Поиск">
+    <button class="btn dark" id="aref" type="button">Обновить</button>
+    <button class="btn" id="aall" type="button" hidden>Удалить найденные</button>
+   </div>
+   <div class="list" id="aList"></div>
+  </div>
+ </section>
+</main>
+<dialog id="pvd"><div class="dh"><h2 id="pvt"></h2><button type="button" id="pvx" aria-label="Закрыть">×</button></div><div class="dg" id="pvb"></div></dialog>
+</div>
+
+
+<div class="toast" id="toast" role="status"></div>
+<script>window.CFG={page:"admin"}</script>
+<script src="common.js"></script>
+<script src="admin.js"></script>
+</body></html>
