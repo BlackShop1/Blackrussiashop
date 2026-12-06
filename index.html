@@ -141,12 +141,11 @@ footer a{color:var(--orange);text-decoration:none}
 .zoomable::after{content:"";position:absolute;right:8px;top:8px;width:32px;height:32px;background:rgba(0,0,0,.65) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M21 21l-4.3-4.3M11 8v6M8 11h6'/%3E%3C/svg%3E") center/18px no-repeat;pointer-events:none}
 /* баннеры */
 .bn-sec{padding-top:22px}
-.bn{position:relative;aspect-ratio:2/1;background:#0d0d0d;clip-path:var(--cut);border-left:4px solid var(--red);overflow:hidden}
-@media(min-width:800px){.bn{aspect-ratio:3/1}}
+.bn{position:relative;aspect-ratio:12/5;background:#0d0d0d;clip-path:var(--cut);border-left:4px solid var(--red);overflow:hidden}
 .bs{position:absolute;inset:0;display:block;opacity:0;visibility:hidden;transition:opacity .6s,visibility .6s;color:inherit}
 .bs.on{opacity:1;visibility:visible}
 a.bs{cursor:pointer}
-.bs img,.bs video{width:100%;height:100%;object-fit:cover;display:block}
+.bs img,.bs video{width:100%;height:100%;object-fit:contain;display:block}
 .bna{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:52px;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:24px;cursor:pointer;clip-path:var(--para);z-index:2}
 .bna.l{left:6px}.bna.r{right:6px}
 .bna:hover{background:var(--red)}
@@ -154,7 +153,7 @@ a.bs{cursor:pointer}
 .bnd button{pointer-events:auto;width:34px;height:24px;padding:9px 0;border:0;background:rgba(255,255,255,.55) content-box;background-clip:content-box;cursor:pointer;transform:skewX(-20deg)}
 .bnd button[aria-current=true]{background:var(--orange) content-box;background-clip:content-box}
 /* просмотр фото */
-.lb{position:fixed;inset:0;z-index:60;background:#000;margin:0}
+.lbv{position:fixed;inset:0;z-index:60;background:#000;margin:0}
 .lbs{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 .lbs img{max-width:100%;max-height:100%;object-fit:contain;transform-origin:center;will-change:transform;cursor:zoom-in;-webkit-user-drag:none}
 .lbx{position:absolute;z-index:3;top:calc(10px + env(safe-area-inset-top,0px));right:10px;width:48px;height:48px;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:32px;line-height:1;cursor:pointer;border-radius:50%}
@@ -305,7 +304,7 @@ body.admin-mode>:not(#adm):not(.toast):not(script){display:none!important}
   <button class="btn" id="sub" type="submit">Опубликовать</button>
  </form>
 </dialog>
-<div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Просмотр фото" tabindex="-1">
+<div class="lbv" id="lb" hidden role="dialog" aria-modal="true" aria-label="Просмотр фото" tabindex="-1">
  <div class="lbs" id="lbStage"><img id="lbImg" alt="" draggable="false"></div>
  <button class="lbx" type="button" id="lbClose" aria-label="Закрыть">×</button>
  <button class="lbn l" type="button" id="lbPrev" aria-label="Предыдущее фото">‹</button>
