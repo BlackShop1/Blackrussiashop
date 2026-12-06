@@ -138,3 +138,12 @@ function layout(p){
   if(!tb){tb=document.createElement("nav");tb.id="tabbar";tb.className="tabbar";tb.setAttribute("aria-label","Страницы");document.body.append(tb)}
   tb.innerHTML=PAGES.map(x=>'<a href="'+x[0]+'"'+(x[2]===p?' class="on" aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[x[2]]+'</svg><span>'+x[1]+'</span></a>').join("");
 }
+
+/* счётчики: всего посетителей (+1 один раз на устройство) и «сейчас на сайте» (сигнал каждые 30 сек) */
+(function(){
+  let id="";try{id=localStorage.getItem("bm_vid")||""}catch(e){}
+  const fresh=!id;if(!id){id=uid();try{localStorage.setItem("bm_vid",id)}catch(e){}}
+  if(fresh)net(DB+"/stats/visits.json",{method:"PUT",body:JSON.stringify({".sv":{increment:1}})}).catch(()=>{});
+  const beat=()=>{if(!document.hidden)net(DB+"/online/"+encodeURIComponent(id)+".json",{method:"PUT",body:JSON.stringify({".sv":"timestamp"})}).catch(()=>{})};
+  beat();setInterval(beat,30000);document.addEventListener("visibilitychange",beat);
+})();

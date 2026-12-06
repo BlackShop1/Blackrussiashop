@@ -238,7 +238,7 @@ pvd.addEventListener("click",e=>{if(e.target===pvd)pvd.close()});
 
 /* ---------- переключение: сайт / админка ---------- */
 let started=false;
-const wanted=()=>true;
+const wanted=()=>location.hash.toLowerCase()==="#tehadmin";
 function route(){
   const on=wanted();
   document.body.classList.toggle("admin-mode",on);ADM.hidden=!on;
