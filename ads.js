@@ -1,7 +1,7 @@
 const FKEY="bm_flt_"+NODE;
 const fl={pmin:"",pmax:"",photo:0,period:0,nick:""};
-try{const s=JSON.parse(localStorage.getItem(FKEY)||"{}");Object.assign(fl,s.fl||{});["type","cat","sort"].forEach(k=>{if(s[k])st[k]=s[k]})}catch(e){}
-function saveFlt(){try{localStorage.setItem(FKEY,JSON.stringify({fl,type:st.type,cat:st.cat,sort:st.sort}))}catch(e){}}
+try{const s=JSON.parse(localStorage.getItem(FKEY)||"{}");Object.assign(fl,s.fl||{});if(s.sort)st.sort=s.sort}catch(e){}
+function saveFlt(){try{localStorage.setItem(FKEY,JSON.stringify({fl,sort:st.sort}))}catch(e){}}
 function fOk(a){
   const mn=+fl.pmin||0,mx=+fl.pmax||0;
   if(mn&&!(a.price>=mn))return false;
@@ -46,10 +46,10 @@ function card(a){
   if(a.local||mine.includes(a.id)){const x=document.createElement("button");x.type="button";x.className="btn ghost del";x.textContent="Удалить";x.onclick=()=>del(a);ac.append(x)}
   b.append(cat,h,d,pr,m,ac);c.append(ph,b);return c;
 }
-function render(){saveFlt();
+function render(){saveFlt();setTimeout(actBar,0);
   drawCats();
   const q=st.q.trim().toLowerCase();
-  let list=ads.filter(a=>fOk(a)&&(!st.cat||a.cat===st.cat)&&(!st.type||a.type===st.type)&&(!st.srv||a.srv===st.srv)&&(!q||[a.title,a.desc,a.nick,a.cat,a.srv].join(" ").toLowerCase().includes(q)));
+  let list=ads.filter(a=>fOk(a)&&(!st.cat||a.cat===st.cat)&&(!st.type||a.type===st.type)&&(!st.srv||!a.srv||a.srv===st.srv)&&(!q||[a.title,a.desc,a.nick,a.cat,a.srv].join(" ").toLowerCase().includes(q)));
   const key=a=>a.price||0;
   if(st.sort==="new")list.sort((a,b)=>b.ts-a.ts);
   if(st.sort==="cheap")list.sort((a,b)=>(a.price?key(a):Infinity)-(b.price?key(b):Infinity));
@@ -239,11 +239,23 @@ $("#phf").checked=!!fl.photo;$("#phf").onchange=e=>{fl.photo=e.target.checked?1:
 $("#per").value=String(fl.period);$("#per").onchange=e=>{fl.period=+e.target.value;render()};
 $("#tf").value=st.type;$("#sort").value=st.sort;
 $("#fp").open=!!(fl.pmin||fl.pmax||fl.photo||fl.period||fl.nick);
-$("#frs").onclick=()=>{
-  Object.assign(fl,{pmin:"",pmax:"",photo:0,period:0,nick:""});st.type="";st.cat="";st.q="";st.sort="new";
-  ["#pmin","#pmax","#nickf","#q"].forEach(s=>$(s).value="");$("#phf").checked=false;$("#per").value="0";$("#tf").value="";$("#sort").value="new";render();toast("Фильтры сброшены");
-};
+$("#frs").onclick=resetAll;
 
 layout(CFG.page);
 if(CFG.forceBuy)setKind("buy");
 render();fetchAds();setInterval(()=>{if(!document.hidden)fetchAds()},45000);
+
+function resetAll(){
+  Object.assign(fl,{pmin:"",pmax:"",photo:0,period:0,nick:""});st.type="";st.cat="";st.q="";st.sort="new";st.srv="";setSrv("");layout(CFG.page);
+  ["#pmin","#pmax","#nickf","#q"].forEach(s=>$(s).value="");$("#phf").checked=false;$("#per").value="0";$("#tf").value="";$("#sort").value="new";$("#sf").value="";
+  render();toast("Фильтры сброшены");
+}
+function actBar(){
+  const p=[];
+  if(st.srv)p.push("сервер "+st.srv);if(st.type)p.push(st.type==="buy"?"только покупка":"только продажа");if(st.cat)p.push("раздел «"+st.cat+"»");if(st.q.trim())p.push("поиск «"+st.q.trim()+"»");
+  if(fl.pmin||fl.pmax)p.push("цена "+(fl.pmin||0)+"–"+(fl.pmax||"∞"));if(fl.photo)p.push("только с фото");if(fl.period)p.push("за выбранный период");if(String(fl.nick).trim())p.push("ник «"+fl.nick+"»");
+  const b=$("#actF");b.innerHTML="";if(!p.length)return;
+  const n=$("#grid").querySelectorAll(".card").length,d=document.createElement("div");d.className="note";
+  d.append("Показано "+n+" из "+ads.length+". Фильтры: "+p.join(", ")+". ");
+  const x=document.createElement("button");x.type="button";x.className="btn ghost";x.style.cssText="min-height:34px;padding:6px 14px;margin-left:6px";x.textContent="Показать все";x.onclick=resetAll;d.append(x);b.append(d);
+}

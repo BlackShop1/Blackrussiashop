@@ -107,3 +107,32 @@ document.addEventListener("visibilitychange",()=>{
 
 
 loadBanners(true);setInterval(()=>{if(!document.hidden)loadBanners()},45000);
+
+const cnt=async p=>{try{const x=await net(DB+"/"+p+".json?shallow=true",{cache:"no-store"});const o=await x.json();return Object.keys(o&&typeof o==="object"?o:{}).filter(k=>k[0]!=="_")}catch(e){return null}};
+let ids=[];
+async function stats(){
+  ids=await cnt("ads")||[];const b=await cnt("buyouts");
+  $("#stA").textContent=ids.length;$("#stB").textContent=b?b.length:0;
+  const sv=await Promise.all(ids.map(id=>net(DB+"/ads/"+encodeURIComponent(id)+"/srv.json").then(x=>x.json()).catch(()=>null)));
+  const m={};sv.forEach(v=>{if(typeof v==="string"&&v)m[v]=(m[v]||0)+1});
+  const top=Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,5),box=$("#stTop");box.textContent="";
+  if(!top.length)box.textContent="Пока нет данных.";
+  top.forEach(([n,k])=>{const r=document.createElement("div");r.className="sbar";const a=document.createElement("span"),i=document.createElement("i"),c=document.createElement("b");a.textContent=n;i.style.width=Math.round(k/top[0][1]*100)+"%";c.textContent=k;r.append(a,i,c);box.append(r)});
+  rnd();
+}
+async function rnd(){
+  const box=$("#rnd");if(!ids.length){box.textContent="Пока нет объявлений.";return}
+  try{
+    const id=ids[Math.floor(Math.random()*ids.length)],v=await (await net(DB+"/ads/"+encodeURIComponent(id)+".json",{cache:"no-store"})).json(),a=keep(v&&{...v,id:v.id||id});if(!a)throw 0;
+    const c=document.createElement("article");c.className="card"+(a.type==="buy"?" buy":"");
+    const ph=document.createElement("div");ph.className="ph";
+    if(a.photos[0]){const im=document.createElement("img");im.src=a.photos[0];im.alt=a.title;ph.append(im)}else{const n=document.createElement("div");n.className="none";n.textContent=a.cat;ph.append(n)}
+    const bd=document.createElement("div");bd.className="body";
+    const cat=document.createElement("div");cat.className="cat";cat.textContent=a.cat+(a.srv?" · "+a.srv:"");
+    const h=document.createElement("h3");h.textContent=a.title;
+    const pr=document.createElement("div");pr.className="price"+(a.price?"":" neg");pr.textContent=a.price?fmt(a.price):"Цена договорная";
+    const l=document.createElement("a");l.className="btn";l.href="ads.html";l.textContent="Все объявления";
+    bd.append(cat,h,pr,l);c.append(ph,bd);box.textContent="";box.append(c);
+  }catch(e){box.textContent="Не удалось загрузить объявление."}
+}
+$("#rndBtn").onclick=rnd;stats();

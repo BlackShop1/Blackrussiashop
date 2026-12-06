@@ -128,9 +128,13 @@ function setNote(on){
   n.append(d);
 }
 
-const PAGES=[["index.html","Главная","home"],["ads.html","Объявления","ads"],["buyout.html","Скупка","buyout"],["staff.html","Администрация","staff"]];
+const PAGES=[["index.html","Главная","home"],["ads.html","Объявления","ads"],["buyout.html","Скупка","buyout"],["staff.html","Админы","staff"]];
+const ICON={home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',ads:'<path d="M4 6h16M4 12h16M4 18h10"/>',buyout:'<path d="M12 3v18M16 7h-5a3 3 0 0 0 0 6h2a3 3 0 0 1 0 6H7"/>',staff:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'};
 function layout(p){
   const hd=document.getElementById("hdr"),ft=document.getElementById("ftr");
-  if(hd)hd.innerHTML='<div class="top wrap"><a class="brand" href="index.html"><img src="logo.png" alt="Логотип">Black Market</a><nav class="nav">'+PAGES.map(x=>'<a href="'+x[0]+'"'+(x[2]===p?' class="on"':'')+'>'+x[1]+'</a>').join("")+'</nav><a class="chip" href="index.html#server" title="Сменить сервер">Сервер:<b>'+(getSrv()||"все")+'</b></a><a class="btn tg" href="https://t.me/MinskBRchat" target="_blank" rel="noopener noreferrer">Наш чат</a></div><div class="flag"></div>';
+  if(hd)hd.innerHTML='<div class="top wrap"><a class="brand" href="index.html"><img src="logo.png" alt="Логотип">Black Market</a><a class="chip" href="index.html#server" title="Сменить сервер">Сервер:<b>'+(getSrv()||"все")+'</b></a><a class="btn tg" href="https://t.me/MinskBRchat" target="_blank" rel="noopener noreferrer">Наш чат</a></div><div class="flag"></div>';
   if(ft)ft.innerHTML='<div class="wrap">Black Market · <a href="https://t.me/MinskBRchat" target="_blank" rel="noopener noreferrer">Наш чат в Telegram</a></div>';
+  let tb=document.getElementById("tabbar");
+  if(!tb){tb=document.createElement("nav");tb.id="tabbar";tb.className="tabbar";tb.setAttribute("aria-label","Страницы");document.body.append(tb)}
+  tb.innerHTML=PAGES.map(x=>'<a href="'+x[0]+'"'+(x[2]===p?' class="on" aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[x[2]]+'</svg><span>'+x[1]+'</span></a>').join("");
 }

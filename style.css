@@ -240,3 +240,12 @@ input[type=color]{height:46px;padding:2px;cursor:pointer}
 .desc2{margin:0;color:#cdcdcd;font-size:14px;overflow-wrap:anywhere;white-space:pre-wrap}
 .fpanel{margin:0 0 14px;background:var(--panel);border-left:4px solid var(--orange);padding:12px 14px}.fpanel summary{cursor:pointer;font:400 15px "Russo One",sans-serif;text-transform:uppercase}.fpg{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:12px;align-items:end}
 #sections,#server{padding-top:30px}
+
+body{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+.tabbar{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;display:flex;gap:2px;padding:6px;background:rgba(17,17,17,.92);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:24px;box-shadow:0 8px 30px rgba(0,0,0,.6);max-width:calc(100% - 16px)}
+.tabbar a{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:68px;padding:7px 10px;border-radius:18px;color:var(--mute);text-decoration:none;font-size:11px;font-weight:500}
+.tabbar a.on{color:#fff;background:linear-gradient(135deg,var(--red),var(--orange))}
+.tabbar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.toast{bottom:calc(100px + env(safe-area-inset-bottom,0px))}
+.sbar{display:grid;grid-template-columns:110px 1fr 30px;gap:8px;align-items:center;margin:8px 0;font-size:14px}
+.sbar i{display:block;height:12px;background:linear-gradient(90deg,var(--red),var(--orange));transform:skewX(-20deg);transform-origin:left}
