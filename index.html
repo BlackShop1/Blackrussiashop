@@ -96,6 +96,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--orange);outline:none}
 .adm:hover{background:var(--panel2)}
 .adm strong{display:block;font:400 18px/1.2 "Russo One",sans-serif;overflow-wrap:anywhere}
 .adm span{display:block;color:var(--mute);font-size:14px;margin-top:4px}
+.staff2{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:16px}
+.staff2 .adm{border:2px solid var(--c);border-left-width:6px;padding:20px 22px}
+.staff2 .adm em{display:block;font-style:normal;color:var(--mute);font-size:14px;margin-bottom:6px}
+.staff2 .adm strong{font-size:22px}
 .adm.boss{grid-column:1/-1;background:linear-gradient(120deg,var(--red),var(--orange));padding:20px 24px}
 .adm.boss strong{font-size:clamp(24px,6vw,36px)}
 .adm.boss span{color:#fff}
@@ -237,7 +241,7 @@ body.admin-mode>:not(#adm):not(.toast):not(script){display:none!important}
 <header>
  <div class="top wrap">
   <a class="brand" href="#"><img id="lg2" alt="Логотип Black Market">Black Market<i>|</i>Minsk</a>
-  <nav class="nav"><a href="#ads">Объявления</a><a href="#admins">Администрация</a></nav>
+  <nav class="nav"><a href="#ads">Объявления</a><a href="#admins">Администрация сайта</a></nav>
   <a class="btn tg" href="https://t.me/MinskBRchat" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 4.3 18.7 19.5c-.2 1-.9 1.3-1.7.8l-4.8-3.6-2.3 2.2c-.3.3-.5.5-1 .5l.4-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.6 13.2 1.9 11.7c-1-.3-1-1 .2-1.5L20.4 3.1c.9-.3 1.6.2 1.5 1.2z"/></svg>Наш чат</a>
  </div>
  <div class="flag"></div>
@@ -265,7 +269,10 @@ body.admin-mode>:not(#adm):not(.toast):not(script){display:none!important}
  <section class="grid" id="grid" aria-live="polite"></section>
 </main>
 
-<section class="wrap" id="admins"><h2 class="st">Администрация чата</h2><p class="stn">Список администрации может изменяться.</p><div id="staff"></div></section>
+<section class="wrap" id="admins"><h2 class="st">Администрация сайта</h2><div class="sg staff2">
+<a class="adm" style="--c:var(--red)" href="https://t.me/br_tehnick" target="_blank" rel="noopener noreferrer"><em>Владелец (Разработчик)</em><strong>@br_tehnick</strong></a>
+<a class="adm" style="--c:var(--orange)" href="https://t.me/kiromad" target="_blank" rel="noopener noreferrer"><em>Со Владелец</em><strong>@kiromad</strong></a>
+</div></section>
 <footer><div class="wrap">Black Market | Minsk · <a href="https://t.me/MinskBRchat" target="_blank" rel="noopener noreferrer">Наш чат в Telegram</a></div></footer>
 
 
@@ -656,20 +663,6 @@ $("#f").onsubmit=async e=>{
 $("#q").oninput=e=>{st.q=e.target.value;render()};
 $("#tf").onchange=e=>{st.type=e.target.value;render()};
 $("#sort").onchange=e=>{st.sort=e.target.value;render()};
-/* ---------- администрация ---------- */
-const STAFF=[
- ["Создатель","var(--orange)",[["tepy","kiromad"]],1],
- ["Старший админ","var(--red)",[["АК-47","Inspektor668"]]],
- ["Младшие админы","var(--orange)",[["Mustik","mustik6"],["Adik","Adik2_0_0_2"],["by","Vadik20000"],["TehNick","br_tehnick"],["Arthur Misanthrope","geroy1337"],["Xter","Bofpxck"]]],
- ["Старшие модераторы","var(--blue)",[["m","conixci"],["nepristaet | i cant","nepristaet"],["Руська","Rruusskka"]]]
-];
-(function(){const root=$("#staff");STAFF.forEach(([role,color,people,boss])=>{
-  const h=document.createElement("div");h.className="tier";h.textContent=role;root.append(h);
-  const g=document.createElement("div");g.className="sg";
-  people.forEach(([n,u])=>{const a=document.createElement("a");a.className="adm"+(boss?" boss":"");a.style.setProperty("--c",color);
-    a.href="https://t.me/"+u;a.target="_blank";a.rel="noopener noreferrer";
-    const s=document.createElement("strong");s.textContent=n;const t=document.createElement("span");t.textContent="@"+u;a.append(s,t);g.append(a)});
-  root.append(g)})})();
 
 /* ---------- просмотр фото ---------- */
 const LB=$("#lb"),LI=$("#lbImg"),LS=$("#lbStage");
