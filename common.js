@@ -132,7 +132,7 @@ const PAGES=[["index.html","Главная","home"],["ads.html","Объявле�
 const ICON={home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',ads:'<path d="M4 6h16M4 12h16M4 18h10"/>',buyout:'<path d="M12 3v18M16 7h-5a3 3 0 0 0 0 6h2a3 3 0 0 1 0 6H7"/>',staff:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'};
 function layout(p){
   const hd=document.getElementById("hdr"),ft=document.getElementById("ftr");
-  if(hd)hd.innerHTML='<div class="top wrap"><a class="brand" href="index.html"><img src="logo.png" alt="Логотип">Black Market</a><a class="chip" href="index.html#server" title="Сменить сервер">Сервер:<b>'+(getSrv()||"все")+'</b></a><a class="btn tg" href="https://t.me/MinskBRchat" target="_blank" rel="noopener noreferrer">Наш чат</a></div><div class="flag"></div>';
+  if(hd)hd.innerHTML='<div class="top wrap"><div class="bw"><img src="logo.png" alt="Логотип"><div><a class="bn2" href="index.html">Black Market</a><div class="vs"><span>Всего: <b id="vTot">…</b></span><span class="on">Онлайн: <b id="vOn">…</b></span></div></div></div><a class="chip" href="index.html#server" title="Сменить сервер">Сервер:<b>'+(getSrv()||"все")+'</b></a><a class="btn tg" href="https://t.me/MinskBRchat" target="_blank" rel="noopener noreferrer">Наш чат</a></div><div class="flag"></div>';
   if(ft)ft.innerHTML='<div class="wrap">Black Market · <a href="https://t.me/MinskBRchat" target="_blank" rel="noopener noreferrer">Наш чат в Telegram</a></div>';
   let tb=document.getElementById("tabbar");
   if(!tb){tb=document.createElement("nav");tb.id="tabbar";tb.className="tabbar";tb.setAttribute("aria-label","Страницы");document.body.append(tb)}
@@ -147,3 +147,16 @@ function layout(p){
   const beat=()=>{if(!document.hidden)net(DB+"/online/"+encodeURIComponent(id)+".json",{method:"PUT",body:JSON.stringify({".sv":"timestamp"})}).catch(()=>{})};
   beat();setInterval(beat,30000);document.addEventListener("visibilitychange",beat);
 })();
+
+async function vis(){
+  if(!document.getElementById("vTot"))return;
+  try{
+    const a=await net(DB+"/stats/visits.json",{cache:"no-store"}),b=await net(DB+"/online.json",{cache:"no-store"});
+    if(!a.ok||!b.ok)throw 0;
+    $("#vTot").textContent=Number(await a.json()||0).toLocaleString("ru-RU");
+    const o=(await b.json())||{},now=Date.now(),e=Object.entries(o);
+    $("#vOn").textContent=Math.max(1,e.filter(([k,v])=>now-Number(v)<90000).length);
+    e.filter(([k,v])=>now-Number(v)>600000).slice(0,20).forEach(([k])=>net(DB+"/online/"+encodeURIComponent(k)+".json",{method:"DELETE"}).catch(()=>{}));
+  }catch(x){const t=$("#vTot"),n=$("#vOn");if(t&&t.textContent==="…")t.textContent="—";if(n&&n.textContent==="…")n.textContent="—"}
+}
+setTimeout(vis,1500);setInterval(()=>{if(!document.hidden)vis()},60000);

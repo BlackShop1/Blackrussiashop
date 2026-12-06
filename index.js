@@ -138,17 +138,5 @@ async function rnd(){
 $("#rndBtn").onclick=rnd;stats();
 
 /* тех-админ открывается только по адресу сайта + #tehadmin */
-let admLoaded=0;
-function admGo(){if(location.hash.toLowerCase()==="#tehadmin"&&!admLoaded){admLoaded=1;const s=document.createElement("script");s.src="admin.js";document.body.append(s)}}
 $("#toSite").onclick=e=>{e.preventDefault();location.hash=""};
-addEventListener("hashchange",admGo);admGo();
 
-async function vis(){
-  try{
-    const t=await (await net(DB+"/stats/visits.json",{cache:"no-store"})).json();$("#vTot").textContent=Number(t||0).toLocaleString("ru-RU");
-    const o=(await (await net(DB+"/online.json",{cache:"no-store"})).json())||{},now=Date.now(),e=Object.entries(o);
-    $("#vOn").textContent=Math.max(1,e.filter(([k,v])=>now-Number(v)<75000).length);
-    e.filter(([k,v])=>now-Number(v)>600000).slice(0,20).forEach(([k])=>net(DB+"/online/"+encodeURIComponent(k)+".json",{method:"DELETE"}).catch(()=>{}));
-  }catch(x){}
-}
-setTimeout(vis,1200);setInterval(()=>{if(!document.hidden)vis()},20000);
