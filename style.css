@@ -478,3 +478,15 @@ html.winter body:not(.admin-mode) .st{text-shadow:0 0 14px rgba(190,220,255,.28)
  html.winter body:not(.admin-mode) .hero .wrap::after{height:30px}
  html.winter body:not(.admin-mode) footer::before{height:28px}
 }
+
+/* ---------- баннер «Установите приложение» ---------- */
+.appbn{position:fixed;left:0;right:0;bottom:calc(88px + env(safe-area-inset-bottom,0px));width:min(560px,calc(100% - 24px));margin:0 auto;z-index:45;display:flex;gap:12px;align-items:flex-start;padding:14px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--orange);box-shadow:0 10px 34px rgba(0,0,0,.65);animation:appbn-in .4s ease-out both}
+.appbn-i{width:44px;height:44px;flex:none;object-fit:contain}
+.appbn-b{min-width:0;flex:1}
+.appbn-b strong{display:block;font-family:"Russo One",Rubik,sans-serif;font-weight:400;font-size:17px;line-height:1.2;color:var(--text)}
+.appbn-b p{margin:4px 0 12px;color:var(--mute);font-size:14px;line-height:1.4}
+.appbn-a{display:flex;flex-wrap:wrap;gap:8px}
+.appbn-a .btn{flex:1 1 112px;min-height:42px;padding:10px 14px;font-size:13px}
+.appbn-a .btn.sec{background:#2a2a2a}
+@keyframes appbn-in{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.appbn{animation:none}}

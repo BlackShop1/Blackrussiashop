@@ -229,3 +229,25 @@ setTimeout(vis,1500);setInterval(()=>{if(!document.hidden)vis()},60000);
   apply(cur);setTimeout(poll,1500);
   setInterval(()=>{if(!document.hidden)poll()},90000);
 })();
+
+/* ---------- баннер «Установите приложение» ----------
+   «Скачать» качает BR-MARKET.apk (лежит рядом с index.html), «Уже скачал» запоминает выбор и больше не показывает баннер.
+   Не показываем: после «Уже скачал», внутри самого приложения (WebView), на iPhone/iPad (APK там не ставится), в панели #tehadmin. */
+(function(){
+  try{
+    const KEY="bm_app_ok",APK="BR-MARKET.apk",ua=navigator.userAgent||"";
+    let done=false;try{done=localStorage.getItem(KEY)==="1"}catch(e){}
+    if(done||/; wv\)/.test(ua)||/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)||location.hash.toLowerCase()==="#tehadmin")return;
+    const show=()=>{
+      if(document.getElementById("appbn"))return;
+      const b=document.createElement("div");
+      b.id="appbn";b.className="appbn";b.setAttribute("role","region");b.setAttribute("aria-label","Установка приложения");
+      b.innerHTML='<img class="appbn-i" src="logo.png" alt="" width="44" height="44"><div class="appbn-b"><strong>Чтобы не потерять нас</strong><p id="appbnT">Установите наше приложение — Black Market всегда будет под рукой.</p><div class="appbn-a"><a class="btn" id="appbnGo" href="'+APK+'" download>Скачать</a><button class="btn sec" id="appbnOk" type="button">Уже скачал</button></div></div>';
+      document.body.append(b);
+      b.querySelector("#appbnGo").addEventListener("click",()=>{b.querySelector("#appbnT").textContent="Файл скачивается. Откройте его и разрешите установку, если Android спросит. Потом нажмите «Уже скачал»."});
+      b.querySelector("#appbnOk").addEventListener("click",()=>{try{localStorage.setItem(KEY,"1")}catch(e){}b.remove()});
+    };
+    const go=()=>setTimeout(show,1200);
+    document.readyState==="complete"?go():addEventListener("load",go,{once:true});
+  }catch(e){}
+})();
