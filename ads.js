@@ -346,7 +346,7 @@ $("#frs").onclick=resetAll;
 
 layout(CFG.page);
 if(CFG.forceBuy)setKind("buy");
-render();fetchAds();setInterval(()=>{if(!document.hidden)fetchAds()},45000);
+render();showCache();fetchAds();setInterval(()=>{if(!document.hidden)fetchAds()},45000);
 
 function resetAll(){
   Object.assign(fl,{pmin:"",pmax:"",photo:0,period:0,nick:"",ver:0});st.fav=false;st.type="";st.cat="";st.q="";st.sort="new";st.srv="";setSrv("");layout(CFG.page);

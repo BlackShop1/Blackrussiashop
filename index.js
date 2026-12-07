@@ -77,7 +77,7 @@ layout("home");
 })();
 /* ---------- баннеры ---------- */
 const BN=$("#bn"),BSEC=$("#banners");
-let bns=[],bi=0,bTimer=0,bPaused=false,bSeen,bSig="";
+let bRest=0,bns=[],bi=0,bTimer=0,bPaused=false,bSeen,bSig="";
 const okLink=u=>/^https?:\/\/\S+$/i.test(u||"");
 const okMedia=(u,k)=>typeof u==="string"&&(k==="video"?/^(data:video\/(mp4|webm);base64,|https:\/\/\S|banners\/\S)/i:/^(data:image\/(jpeg|png|webp|gif);base64,|https:\/\/\S|banners\/\S)/i).test(u);
 function cleanB(b,id){
@@ -86,16 +86,23 @@ function cleanB(b,id){
   const o={id:String(b.id||id).slice(0,40),order:Number(b.order)||0,kind,src,up:b.up?1:0,link:okLink(b.link)?String(b.link).slice(0,600):"",sec:Math.min(30,Math.max(3,Number(b.sec)||6)),ts:Number(b.ts)||0};
   return o.up||(src&&okMedia(src,kind))?o:null;
 }
+const mkey=b=>location.protocol.startsWith("http")?location.origin+"/__bm/"+encodeURIComponent(b.id)+"."+b.ts:"";
+async function mGet(b){try{const k=mkey(b);if(!k||!window.caches)return null;const c=await caches.open("bm-media-12"),r=await c.match(k);return r?await r.blob():null}catch(e){return null}}
+async function mSet(b,blob){try{const k=mkey(b);if(!k||!window.caches)return;const c=await caches.open("bm-media-12");
+  (await c.keys()).forEach(q=>{if(q.url.includes("/__bm/"+encodeURIComponent(b.id)+".")&&q.url!==k)c.delete(q)});
+  await c.put(k,new Response(blob,{headers:{"content-type":blob.type||"application/octet-stream"}}))}catch(e){}}
 async function bMedia(b){
   if(b.url)return b.url;
   if(b.up){
+    /* загруженное в базу уже лежало у человека на устройстве — берём оттуда, без повторного скачивания */
+    const hit=await mGet(b);if(hit){b.url=URL.createObjectURL(hit);return b.url}
     const r=await net(DB+"/bmedia/"+encodeURIComponent(b.id)+".json");
     if(r.ok){const j=await r.json();if(typeof j==="string"&&j.startsWith("data:")&&okMedia(j,b.kind))b.url=j}
+    /* data: превращаем в blob — стартует заметно быстрее — и запоминаем на устройстве */
+    if(b.url&&b.url.startsWith("data:")){
+      try{const bl=await (await fetch(b.url)).blob();b.url=URL.createObjectURL(bl);mSet(b,bl)}catch(e){}
+    }
   }else b.url=b.src;
-  /* видео из data: превращаем в blob — оно стартует заметно быстрее */
-  if(b.url&&b.kind==="video"&&b.url.startsWith("data:")){
-    try{b.url=URL.createObjectURL(await (await fetch(b.url)).blob())}catch(e){}
-  }
   return b.url||"";
 }
 function bPrep(b){
@@ -108,11 +115,11 @@ function bPrep(b){
       const t=setTimeout(ok,15000),done=()=>{clearTimeout(t);ok()};
       if(b.kind==="video"){
         m.muted=true;m.defaultMuted=true;m.playsInline=true;m.setAttribute("playsinline","");m.setAttribute("muted","");
-        m.preload="auto";m.loop=bns.length===1;m.setAttribute("aria-hidden","true");
+        m.preload=b===bns[0]?"auto":"auto";m.loop=bns.length===1;m.setAttribute("aria-hidden","true");
         m.onloadeddata=done;m.onerror=()=>{b.bad=1;done()};
         m.onended=()=>{if(bns[bi]!==b)return;if(bPaused){m.currentTime=0;m.play().catch(()=>{})}else bGo(bi+1)};
         b.v=m;m.src=u;m.load();
-      }else{m.alt="";m.decoding="async";m.onload=done;m.onerror=()=>{b.bad=1;done()};m.src=u}
+      }else{m.alt="";m.decoding="async";if(b===bns[0])m.fetchPriority="high";m.onload=done;m.onerror=()=>{b.bad=1;done()};m.src=u}
     });
     if(b.bad)m.remove();
   })());
@@ -150,10 +157,10 @@ async function bGo(i){
   });
   BN.querySelectorAll(".bnd button").forEach((d,k)=>d.setAttribute("aria-current",k===i));
   bArm(i);
-  bns.forEach(x=>bPrep(x)); /* остальные баннеры грузятся сразу, а не по очереди */
+  if(!bRest){bRest=1;(async()=>{for(const x of bns.slice())await bPrep(x)})()} /* первый показан — остальные догружаем по очереди, не мешая друг другу */
 }
 function bBuild(){
-  clearTimeout(bTimer);bTok++;BN.textContent="";BN.classList.remove("rdy");
+  clearTimeout(bTimer);bTok++;bRest=0;BN.textContent="";BN.classList.remove("rdy");
   if(!bns.length){BSEC.hidden=true;return}
   BSEC.hidden=false;
   bns.forEach(b=>{
@@ -169,20 +176,34 @@ function bBuild(){
   }
   bGo(0);
 }
+const BCK="bm_bn_cache";
+function applyList(list,fromCache){
+  const sig=JSON.stringify(list.map(b=>[b.id,b.order,b.kind,b.src,b.up,b.link,b.sec,b.ts]));
+  if(sig===bSig)return;
+  bSig=sig;bns=list;bBuild();
+}
 async function loadBanners(force){
   try{
-    let v=null;
-    try{const r=await net(DB+"/bts.json",{cache:"no-store"});if(r.ok)v=await r.json()}catch(e){}
+    const tsP=net(DB+"/bts.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null);
+    const bnP=(force||bSeen===undefined)?net(DB+"/banners.json",{cache:"no-store"}):null;
+    const v=await tsP;
     if(!force&&bSeen!==undefined&&v!==null&&v===bSeen)return;
-    const r=await net(DB+"/banners.json",{cache:"no-store"});
+    const r=await (bnP||net(DB+"/banners.json",{cache:"no-store"}));
     if(!r.ok)return;
     const j=await r.json();bSeen=v;
     const list=Object.entries(j&&typeof j==="object"?j:{}).map(([k,x])=>cleanB(x,k)).filter(Boolean).sort((a,b)=>a.order-b.order||a.ts-b.ts).slice(0,5);
-    const sig=JSON.stringify(list.map(b=>[b.id,b.order,b.kind,b.src,b.up,b.link,b.sec,b.ts]));
-    if(sig===bSig)return;
-    bSig=sig;bns=list;bBuild();
+    try{localStorage.setItem(BCK,JSON.stringify(list))}catch(e){}
+    applyList(list);
   }catch(e){}
 }
+/* список баннеров с прошлого визита — показываем сразу, не дожидаясь базы */
+(function(){
+  try{
+    const c=JSON.parse(localStorage.getItem(BCK)||"[]");
+    const list=(Array.isArray(c)?c:[]).map(x=>cleanB(x,x&&x.id)).filter(Boolean).slice(0,5);
+    if(list.length)applyList(list,true);
+  }catch(e){}
+})();
 BN.addEventListener("mouseenter",()=>{bPaused=true;clearTimeout(bTimer)});
 BN.addEventListener("mouseleave",()=>{bPaused=false;bArm(bi)});
 (function(){let x0=0,y0=0;

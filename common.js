@@ -74,11 +74,16 @@ async function net(url,opt){
   throw last;
 }
 const rowUrl=id=>DB+"/"+NODE+"/"+encodeURIComponent(id)+".json";
+const parseAll=j=>Object.entries(j&&typeof j==="object"?j:{}).map(([k,v])=>keep(v&&typeof v==="object"?{...v,id:v.id||k}:null)).filter(Boolean).sort((a,b)=>b.ts-a.ts);
+const CKEY="bm-v12";
+function cSet(url,txt){try{if(window.caches)caches.open(CKEY).then(c=>c.put(url,new Response(txt,{headers:{"content-type":"application/json"}}))).catch(()=>{})}catch(e){}}
+async function cGet(url){try{if(!window.caches)return null;const c=await caches.open(CKEY),r=await c.match(url);return r?await r.text():null}catch(e){return null}}
+async function readCached(){const t=await cGet(DB+"/"+NODE+".json");if(!t)return null;try{return parseAll(JSON.parse(t))}catch(e){return null}}
 async function readAll(){
-  const r=await net(DB+"/"+NODE+".json",{cache:"no-store"});
+  const u=DB+"/"+NODE+".json",r=await net(u,{cache:"no-store"});
   if(!r.ok)throw new Error("GET "+r.status);
-  const j=await r.json();
-  return Object.entries(j&&typeof j==="object"?j:{}).map(([k,v])=>keep(v&&typeof v==="object"?{...v,id:v.id||k}:null)).filter(Boolean).sort((a,b)=>b.ts-a.ts);
+  const t=await r.text();cSet(u,t);
+  return parseAll(JSON.parse(t));
 }
 async function readOne(id){
   const r=await net(rowUrl(id),{cache:"no-store"});
@@ -115,11 +120,21 @@ function showLoc(){ads=loc.map(a=>({...a,local:true}));render()}
 let seen;
 async function fetchAds(){
   try{
-    let v=null;
-    try{const r=await net(DB+"/"+LAST+".json",{cache:"no-store"});if(r.ok)v=await r.json()}catch(e){}
-    if(seen!==undefined&&v!==null&&v===seen)return;
+    const lp=net(DB+"/"+LAST+".json",{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null);
+    if(seen===undefined){
+      /* первая загрузка: метку и объявления тянем одновременно, а не по очереди */
+      const [v,list]=await Promise.all([lp,readAll()]);
+      ads=list;window.gotAds=1;seen=v;setNote(false);render();return;
+    }
+    const v=await lp;
+    if(v!==null&&v===seen)return;
     ads=await readAll();window.gotAds=1;seen=v;setNote(false);render()
-  }catch(e){setNote(true)}
+  }catch(e){if(!window.gotAds)setNote(true)}
+}
+/* мгновенно показываем то, что видели в прошлый раз, пока грузится свежее */
+async function showCache(){
+  const c=await readCached();
+  if(c&&c.length&&!window.gotAds){ads=c;render()}
 }
 function setNote(on){
   const n=$("#note");n.textContent="";if(!on)return;
@@ -143,9 +158,9 @@ function layout(p){
 (function(){
   let id="";try{id=localStorage.getItem("bm_vid")||""}catch(e){}
   const fresh=!id;if(!id){id=uid();try{localStorage.setItem("bm_vid",id)}catch(e){}}
-  if(fresh)net(DB+"/stats/visits.json",{method:"PUT",body:JSON.stringify({".sv":{increment:1}})}).catch(()=>{});
+  if(fresh)setTimeout(()=>net(DB+"/stats/visits.json",{method:"PUT",body:JSON.stringify({".sv":{increment:1}})}).catch(()=>{}),3000);
   const beat=()=>{if(!document.hidden)net(DB+"/online/"+encodeURIComponent(id)+".json",{method:"PUT",body:JSON.stringify({".sv":"timestamp"})}).catch(()=>{})};
-  beat();setInterval(beat,30000);document.addEventListener("visibilitychange",beat);
+  setTimeout(beat,2500);setInterval(beat,30000);document.addEventListener("visibilitychange",beat);
 })();
 
 async function vis(){
@@ -174,11 +189,11 @@ setTimeout(vis,1500);setInterval(()=>{if(!document.hidden)vis()},60000);
     /* слабые телефоны: меньше снежинок и в два раза меньше разрешение холста */
     const weak=(navigator.hardwareConcurrency||4)<=4||(navigator.deviceMemory||4)<=2,sc=weak?.5:.6;
     let W=0,H=0,fl=[],raf=0,last=0,prev=0,ema=16,n=0;
-    const spr=[2,3,4.5].map(r=>{const c=document.createElement("canvas");c.width=c.height=Math.ceil(r*2+2);const x=c.getContext("2d"),m=c.width/2,g=x.createRadialGradient(m,m,0,m,m,r);g.addColorStop(0,"rgba(255,255,255,1)");g.addColorStop(.6,"rgba(255,255,255,.85)");g.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=g;x.fillRect(0,0,c.width,c.height);return c});
-    const mk=top=>({x:Math.random()*W,y:top?-12:Math.random()*H,s:Math.random()<.5?0:Math.random()<.7?1:2,v:(18+Math.random()*26)*sc,a:Math.random()*6.28,w:.6+Math.random()*1.2,r:(4+Math.random()*10)*sc,o:.55+Math.random()*.45});
+    const spr=[2,3,4.5,6].map(r=>{const c=document.createElement("canvas");c.width=c.height=Math.ceil(r*2+2);const x=c.getContext("2d"),m=c.width/2,g=x.createRadialGradient(m,m,0,m,m,r);g.addColorStop(0,"rgba(255,255,255,1)");g.addColorStop(.6,"rgba(255,255,255,.85)");g.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=g;x.fillRect(0,0,c.width,c.height);return c});
+    const mk=top=>({x:Math.random()*W,y:top?-12:Math.random()*H,s:Math.random()<.4?0:Math.random()<.6?1:Math.random()<.8?2:3,v:(18+Math.random()*26)*sc,a:Math.random()*6.28,w:.6+Math.random()*1.2,r:(4+Math.random()*10)*sc,o:.55+Math.random()*.45});
     function size(){W=Math.ceil(innerWidth*sc);H=Math.ceil(innerHeight*sc);cv.width=W;cv.height=H}
     function fill(k){while(fl.length<k)fl.push(mk(0));fl.length=k}
-    size();fill(weak?16:28);
+    size();fill(weak?38:85);
     function frame(t){
       raf=requestAnimationFrame(frame);
       const d=t-prev;prev=t;if(d>0&&d<500)ema=ema*.92+d*.08;
@@ -191,7 +206,7 @@ setTimeout(vis,1500);setInterval(()=>{if(!document.hidden)vis()},60000);
         const s=spr[f.s];ctx.globalAlpha=f.o;ctx.drawImage(s,f.x+Math.sin(f.a)*f.r-s.width/2,f.y-s.height/2);
       }
       /* если телефон не тянет — сами уменьшаем снегопад, а в крайнем случае выключаем */
-      if(++n>90){n=0;if(ema>42){if(fl.length>8)fill(Math.max(8,fl.length>>1));else stop()}}
+      if(++n>90){n=0;if(ema>42){if(fl.length>14)fill(Math.max(14,fl.length*.7|0));else stop()}}
     }
     let rt=0;const onr=()=>{clearTimeout(rt);rt=setTimeout(()=>{size();fl.forEach(f=>{f.x=Math.random()*W})},250)};
     addEventListener("resize",onr);
@@ -200,7 +215,9 @@ setTimeout(vis,1500);setInterval(()=>{if(!document.hidden)vis()},60000);
     raf=requestAnimationFrame(frame);
   }
   function stop(){if(snow){snow.stop();snow=null}}
-  function apply(v){document.documentElement.classList.toggle("winter",v);v?start():stop()}
+  let tk=0;
+  function later(f){const g=()=>window.requestIdleCallback?requestIdleCallback(f,{timeout:2500}):setTimeout(f,700);document.readyState==="complete"?g():addEventListener("load",g,{once:true})}
+  function apply(v){document.documentElement.classList.toggle("winter",v);const my=++tk;if(v)later(()=>{if(my===tk)start()});else stop()}
   async function poll(){
     try{
       const r=await net(DB+"/settings/winter.json",{cache:"no-store"});if(!r.ok)return;
@@ -209,6 +226,6 @@ setTimeout(vis,1500);setInterval(()=>{if(!document.hidden)vis()},60000);
       if(v!==cur){cur=v;apply(v)}
     }catch(e){}
   }
-  apply(cur);poll();
+  apply(cur);setTimeout(poll,1500);
   setInterval(()=>{if(!document.hidden)poll()},90000);
 })();
