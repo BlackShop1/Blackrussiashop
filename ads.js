@@ -1,9 +1,18 @@
 const FKEY="bm_flt_"+NODE;
-const fl={pmin:"",pmax:"",photo:0,period:0,nick:""};
+const fl={pmin:"",pmax:"",photo:0,period:0,nick:"",ver:0};
 try{const s=JSON.parse(localStorage.getItem(FKEY)||"{}");Object.assign(fl,s.fl||{});if(s.sort)st.sort=s.sort}catch(e){}
 function saveFlt(){try{localStorage.setItem(FKEY,JSON.stringify({fl,sort:st.sort}))}catch(e){}}
+/* цена: 5000000, 5кк, 1.5кк, 500к, 2 млн — всё понимается */
+function pnum(v){
+  v=String(v==null?"":v).toLowerCase().replace(/[\s$]/g,"").replace(",",".");
+  const m=v.match(/^(\d+(?:\.\d+)?)(кк|kk|млн|к|k|м|m)?$/);if(!m)return 0;
+  const k=!m[2]?1:/^(к|k)$/.test(m[2])?1e3:1e6;return Math.round(parseFloat(m[1])*k);
+}
+const VERS=new Set;
+const isVer=a=>VERS.has(String(a.tg).toLowerCase());
 function fOk(a){
-  const mn=+fl.pmin||0,mx=+fl.pmax||0;
+  const mn=pnum(fl.pmin),mx=pnum(fl.pmax);
+  if(fl.ver&&!isVer(a))return false;
   if(mn&&!(a.price>=mn))return false;
   if(mx&&!(a.price&&a.price<=mx))return false;
   if(fl.photo&&!(a.photos&&a.photos.length))return false;
@@ -11,10 +20,83 @@ function fOk(a){
   const n=String(fl.nick).trim().toLowerCase().replace(/^@/,"");
   return !n||(a.nick+" "+a.tg).toLowerCase().includes(n);
 }
+/* ---------- избранное ---------- */
+const FAVK="bm_fav_"+NODE;let favs=new Set;
+try{favs=new Set(JSON.parse(localStorage.getItem(FAVK)||"[]"))}catch(e){}
+const saveFav=()=>{try{localStorage.setItem(FAVK,JSON.stringify([...favs].slice(-300)))}catch(e){}};
+const ICO={
+  heart:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.7 3.8 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.200 0 5.400 3.200 4.200 6.700C19.500 15.900 12 20.500 12 20.500z"/></svg>',
+  share:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.600 10.600l6.800-4M8.600 13.400l6.800 4"/></svg>',
+  flag:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>',
+  up:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
+  ok:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>'
+};
+function ib(cls,svg,label,fn){const b=document.createElement("button");b.type="button";b.className="ib "+cls;b.innerHTML=svg+(label?"<span>"+label+"</span>":"");b.onclick=fn;return b}
+async function copyText(t){
+  try{await navigator.clipboard.writeText(t);return true}catch(e){}
+  try{const x=document.createElement("textarea");x.value=t;x.style.cssText="position:fixed;opacity:0";document.body.append(x);x.select();const ok=document.execCommand("copy");x.remove();return ok}catch(e){return false}
+}
+async function share(a){
+  const url=location.origin+location.pathname+"#ad="+a.id;
+  if(navigator.share){try{await navigator.share({title:a.title,text:a.title+(a.price?" — "+fmt(a.price):""),url});return}catch(e){if(e&&e.name==="AbortError")return}}
+  toast(await copyText(url)?"Ссылка скопирована":"Не удалось скопировать ссылку");
+}
+/* ---------- переход по ссылке «Поделиться» ---------- */
+let want=(location.hash.match(/^#ad=([\w-]+)/)||[])[1]||"";
+addEventListener("hashchange",()=>{want=(location.hash.match(/^#ad=([\w-]+)/)||[])[1]||"";if(want)render()});
+function focusAd(){
+  if(!want||!window.gotAds)return;
+  let el=document.querySelector('#grid [data-id="'+want+'"]');
+  if(!el&&ads.some(a=>a.id===want)){
+    Object.assign(fl,{pmin:"",pmax:"",photo:0,period:0,nick:"",ver:0});st.type="";st.cat="";st.q="";st.fav=false;st.srv="";
+    ["#pmin","#pmax","#nickf","#q"].forEach(x=>$(x).value="");$("#phf").checked=false;$("#verf").checked=false;$("#per").value="0";$("#tf").value="";$("#sf").value="";
+    render();el=document.querySelector('#grid [data-id="'+want+'"]');
+  }
+  const w=want;want="";
+  if(!el){toast("Объявление не найдено — возможно, оно уже удалено");return}
+  el.classList.add("hl");setTimeout(()=>el.scrollIntoView({block:"center",behavior:"smooth"}),80);setTimeout(()=>el.classList.remove("hl"),4000);
+}
+/* ---------- жалоба ---------- */
+function report(a){
+  let sent=[];try{sent=JSON.parse(localStorage.getItem("bm_rep")||"[]")}catch(e){}
+  if(sent.includes(a.id))return toast("Вы уже отправили жалобу на это объявление");
+  let d=$("#repd");if(d)d.remove();
+  d=document.createElement("dialog");d.id="repd";
+  d.innerHTML='<div class="fh"><h2>Пожаловаться</h2><button class="x" type="button" aria-label="Закрыть">×</button></div><form novalidate><p class="hint" style="margin:0" id="rpT"></p><div><label for="rpR">Причина</label><select id="rpR"><option>Мошенничество</option><option>Неверная цена или описание</option><option>Не тот раздел или сервер</option><option>Запрещённое содержимое</option><option>Другое</option></select></div><div><label for="rpX">Комментарий (по желанию)</label><textarea id="rpX" rows="3" maxlength="200" placeholder="Что именно не так?"></textarea></div><div class="err" id="rpE" role="alert"></div><button class="btn" type="submit">Отправить жалобу</button></form>';
+  document.body.append(d);
+  $("#rpT").textContent="Объявление: "+a.title;
+  d.querySelector(".x").onclick=()=>d.close();d.addEventListener("click",e=>{if(e.target===d)d.close()});d.addEventListener("close",()=>d.remove());
+  d.querySelector("form").onsubmit=async e=>{
+    e.preventDefault();const b=e.target.querySelector(".btn");b.disabled=true;
+    try{
+      const last=+localStorage.getItem("bm_rep_t")||0;
+      if(Date.now()-last<20000){$("#rpE").textContent="Подождите немного перед следующей жалобой.";b.disabled=false;return}
+      const id=uid(),rec={id,adId:a.id,node:NODE,title:a.title.slice(0,60),tg:a.tg,nick:a.nick,reason:$("#rpR").value,text:$("#rpX").value.trim().slice(0,200),ts:Date.now()};
+      const r=await net(DB+"/reports/"+id+".json",{method:"PUT",body:JSON.stringify(rec)});if(!r.ok)throw 0;
+      sent.push(a.id);try{localStorage.setItem("bm_rep",JSON.stringify(sent.slice(-200)));localStorage.setItem("bm_rep_t",String(Date.now()))}catch(x){}
+      d.close();toast("Жалоба отправлена, спасибо!");
+    }catch(x){$("#rpE").textContent="Не удалось отправить. Попробуйте ещё раз.";b.disabled=false}
+  };
+  d.showModal();
+}
+/* ---------- поднять объявление ---------- */
+async function bump(a,btn){
+  const wait=3600000-(Date.now()-a.ts);
+  if(wait>0)return toast("Поднять можно через "+Math.ceil(wait/60000)+" мин");
+  btn.disabled=true;
+  try{
+    const x=await readOne(a.id);if(!x||x.th!==await sha(tok[a.id]||""))throw 0;
+    const now=Date.now(),r=await net(rowUrl(a.id),{method:"PATCH",body:JSON.stringify({ts:now})});if(!r.ok)throw 0;
+    touch();a.ts=now;render();window.scrollTo({top:0,behavior:"smooth"});toast("Объявление поднято наверх");
+  }catch(e){btn.disabled=false;toast("Не удалось поднять объявление")}
+}
 /* ---------- рендер ---------- */
 function drawCats(){
   const base=ads.filter(a=>!st.type||a.type===st.type);
   const el=$("#cats");el.innerHTML="";
+  const fb=document.createElement("button");fb.type="button";fb.className="chip fav";fb.setAttribute("aria-pressed",!!st.fav);
+  fb.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.500s-7.500-4.600-9.200-9.300C1.600 7.700 3.800 4.500 7 4.500c2 0 3.500 1.100 5 3 1.500-1.900 3-3 5-3 3.200 0 5.400 3.200 4.200 6.700C19.500 15.900 12 20.500 12 20.500z"/></svg>Избранное';
+  const fc=document.createElement("b");fc.textContent=ads.filter(a=>favs.has(a.id)).length;fb.append(fc);fb.onclick=()=>{st.fav=!st.fav;render()};el.append(fb);
   [["","Все"],...CATS.map(c=>[c,c])].forEach(([v,l])=>{
     const n=v?base.filter(a=>a.cat===v).length:base.length;
     const b=document.createElement("button");b.type="button";b.className="chip";b.setAttribute("aria-pressed",st.cat===v);
@@ -22,7 +104,7 @@ function drawCats(){
     b.onclick=()=>{st.cat=v;render()};el.append(b)});
 }
 function card(a){
-  const c=document.createElement("article");c.className="card"+(a.type==="buy"?" buy":"");
+  const c=document.createElement("article");c.className="card"+(a.type==="buy"?" buy":"");c.dataset.id=a.id;
   const ph=document.createElement("div");ph.className="ph";
   if(a.photos&&a.photos.length){
     const sl=document.createElement("div");sl.className="sl";
@@ -32,9 +114,14 @@ function card(a){
       [["l","‹",-1],["r","›",1]].forEach(([k,t,d])=>{const b=document.createElement("button");b.type="button";b.className="ar "+k;b.textContent=t;b.setAttribute("aria-label",d<0?"Предыдущее фото":"Следующее фото");b.onclick=()=>sl.scrollBy({left:d*sl.clientWidth,behavior:"smooth"});ph.append(b)});
       const n=document.createElement("span");n.className="cnt";n.textContent=a.photos.length+" фото";ph.append(n)}
   }else{const n=document.createElement("div");n.className="none";n.textContent=a.cat;ph.append(n)}
+  const hb=ib("heart"+(favs.has(a.id)?" on":""),ICO.heart,"",()=>{
+    if(favs.has(a.id)){favs.delete(a.id);hb.classList.remove("on");toast("Убрано из избранного")}else{favs.add(a.id);hb.classList.add("on");toast("Добавлено в избранное")}
+    hb.setAttribute("aria-pressed",favs.has(a.id));saveFav();drawCats();if(st.fav)render()});
+  hb.setAttribute("aria-label","В избранное");hb.setAttribute("aria-pressed",favs.has(a.id));ph.append(hb);
   const tag=document.createElement("span");tag.className="tag";tag.textContent=CFG.tag||(a.type==="buy"?"КУПЛЮ":"ПРОДАЮ");ph.append(tag);
   const b=document.createElement("div");b.className="body";
   const cat=document.createElement("div");cat.className="cat";cat.textContent=a.cat+(a.srv?" · "+a.srv:"");
+  if(isVer(a)){const v=document.createElement("span");v.className="vf";v.title="Проверенный продавец";v.innerHTML=ICO.ok+"Проверен";cat.append(v)}
   const h=document.createElement("h3");h.textContent=a.title;
   const d=document.createElement("p");d.className="desc";d.textContent=a.desc;
   const pr=document.createElement("div");pr.className="price"+(a.price?"":" neg");pr.textContent=a.price?fmt(a.price):"Цена договорная";
@@ -44,19 +131,25 @@ function card(a){
   const l=document.createElement("a");l.className="btn";l.href="https://t.me/"+encodeURIComponent(a.tg);l.target="_blank";l.rel="noopener noreferrer";
   l.textContent=a.type==="buy"?"Написать покупателю":"Написать продавцу";ac.append(l);
   if(a.local||mine.includes(a.id)){const x=document.createElement("button");x.type="button";x.className="btn ghost del";x.textContent="Удалить";x.onclick=()=>del(a);ac.append(x)}
-  b.append(cat,h,d,pr,m,ac);c.append(ph,b);return c;
+  const mn=document.createElement("div");mn.className="mini";
+  mn.append(ib("",ICO.share,"Поделиться",()=>share(a)));
+  const own=a.local||mine.includes(a.id);
+  if(own)mn.append(ib("",ICO.up,"Поднять",ev=>bump(a,ev.currentTarget)));else mn.append(ib("",ICO.flag,"Пожаловаться",()=>report(a)));
+  b.append(cat,h,d,pr,m,ac,mn);c.append(ph,b);return c;
 }
 function render(){saveFlt();setTimeout(actBar,0);
   drawCats();
   const q=st.q.trim().toLowerCase();
-  let list=ads.filter(a=>fOk(a)&&(!st.cat||a.cat===st.cat)&&(!st.type||a.type===st.type)&&(!st.srv||!a.srv||a.srv===st.srv)&&(!q||[a.title,a.desc,a.nick,a.cat,a.srv].join(" ").toLowerCase().includes(q)));
+  let list=ads.filter(a=>fOk(a)&&(!st.fav||favs.has(a.id))&&(!st.cat||a.cat===st.cat)&&(!st.type||a.type===st.type)&&(!st.srv||!a.srv||a.srv===st.srv)&&(!q||[a.title,a.desc,a.nick,a.cat,a.srv].join(" ").toLowerCase().includes(q)));
   const key=a=>a.price||0;
   if(st.sort==="new")list.sort((a,b)=>b.ts-a.ts);
   if(st.sort==="cheap")list.sort((a,b)=>(a.price?key(a):Infinity)-(b.price?key(b):Infinity));
   if(st.sort==="exp")list.sort((a,b)=>key(b)-key(a));
   const g=$("#grid");g.innerHTML="";
+  if(!list.length&&st.fav&&!favs.size){g.innerHTML='<div class="empty"><strong>В избранном пока пусто</strong>Нажмите сердечко на фото объявления — оно сохранится здесь.</div>';return}
   if(!list.length){g.innerHTML='<div class="empty"><strong>Здесь пока пусто</strong>Нет объявлений по этому запросу. Станьте первым — нажмите «Подать объявление».</div>';return}
   list.forEach(a=>g.append(card(a)));
+  focusAd();
 }
 async function del(a){
   if(!confirm("Удалить это объявление?"))return;
@@ -235,10 +328,20 @@ LS.addEventListener("wheel",e=>{e.preventDefault();const[cx,cy]=lbRel(e);lbZoom(
 
 
 [["#pmin","pmin"],["#pmax","pmax"],["#nickf","nick"]].forEach(([s,k])=>{$(s).value=fl[k];$(s).oninput=e=>{fl[k]=e.target.value;render()}});
-$("#phf").checked=!!fl.photo;$("#phf").onchange=e=>{fl.photo=e.target.checked?1:0;render()};
+$("#phf").checked=!!fl.photo;$("#verf").checked=!!fl.ver;$("#verf").onchange=e=>{fl.ver=e.target.checked?1:0;render()};
+(function(){
+  const q=$("#pq"),R=[["до 1 млн",0,1e6],["1–10 млн",1e6,1e7],["10–100 млн",1e7,1e8],["100 млн+",1e8,0]];
+  R.forEach(([t,a,b])=>{const x=document.createElement("button");x.type="button";x.className="pqb";x.textContent=t;
+    x.onclick=()=>{const on=pnum(fl.pmin)===a&&pnum(fl.pmax)===b;fl.pmin=on?"":(a?String(a):"");fl.pmax=on?"":(b?String(b):"");$("#pmin").value=fl.pmin;$("#pmax").value=fl.pmax;render()};q.append(x)});
+})();
+(async function(){
+  async function lv(){try{const r=await net(DB+"/verified.json",{cache:"no-store"});if(!r.ok)return;const j=await r.json(),n=new Set(Object.keys(j&&typeof j==="object"?j:{}).map(k=>k.toLowerCase()));
+    if(n.size!==VERS.size||[...n].some(k=>!VERS.has(k))){VERS.clear();n.forEach(k=>VERS.add(k));render()}}catch(e){}}
+  lv();setInterval(()=>{if(!document.hidden)lv()},180000);
+})();$("#phf").onchange=e=>{fl.photo=e.target.checked?1:0;render()};
 $("#per").value=String(fl.period);$("#per").onchange=e=>{fl.period=+e.target.value;render()};
 $("#tf").value=st.type;$("#sort").value=st.sort;
-$("#fp").open=!!(fl.pmin||fl.pmax||fl.photo||fl.period||fl.nick);
+$("#fp").open=!!(fl.photo||fl.period||fl.nick||fl.ver);
 $("#frs").onclick=resetAll;
 
 layout(CFG.page);
@@ -246,14 +349,14 @@ if(CFG.forceBuy)setKind("buy");
 render();fetchAds();setInterval(()=>{if(!document.hidden)fetchAds()},45000);
 
 function resetAll(){
-  Object.assign(fl,{pmin:"",pmax:"",photo:0,period:0,nick:""});st.type="";st.cat="";st.q="";st.sort="new";st.srv="";setSrv("");layout(CFG.page);
-  ["#pmin","#pmax","#nickf","#q"].forEach(s=>$(s).value="");$("#phf").checked=false;$("#per").value="0";$("#tf").value="";$("#sort").value="new";$("#sf").value="";
+  Object.assign(fl,{pmin:"",pmax:"",photo:0,period:0,nick:"",ver:0});st.fav=false;st.type="";st.cat="";st.q="";st.sort="new";st.srv="";setSrv("");layout(CFG.page);
+  ["#pmin","#pmax","#nickf","#q"].forEach(s=>$(s).value="");$("#phf").checked=false;$("#verf").checked=false;$("#per").value="0";$("#tf").value="";$("#sort").value="new";$("#sf").value="";
   render();toast("Фильтры сброшены");
 }
 function actBar(){
   const p=[];
   if(st.srv)p.push("сервер "+st.srv);if(st.type)p.push(st.type==="buy"?"только покупка":"только продажа");if(st.cat)p.push("раздел «"+st.cat+"»");if(st.q.trim())p.push("поиск «"+st.q.trim()+"»");
-  if(fl.pmin||fl.pmax)p.push("цена "+(fl.pmin||0)+"–"+(fl.pmax||"∞"));if(fl.photo)p.push("только с фото");if(fl.period)p.push("за выбранный период");if(String(fl.nick).trim())p.push("ник «"+fl.nick+"»");
+  if(pnum(fl.pmin)||pnum(fl.pmax))p.push("цена "+(pnum(fl.pmin)?fmt(pnum(fl.pmin)):"0")+" – "+(pnum(fl.pmax)?fmt(pnum(fl.pmax)):"∞"));if(fl.photo)p.push("только с фото");if(fl.ver)p.push("только проверенные");if(st.fav)p.push("избранное");if(fl.period)p.push("за выбранный период");if(String(fl.nick).trim())p.push("ник «"+fl.nick+"»");
   const b=$("#actF");b.innerHTML="";if(!p.length)return;
   const n=$("#grid").querySelectorAll(".card").length,d=document.createElement("div");d.className="note";
   d.append("Показано "+n+" из "+ads.length+". Фильтры: "+p.join(", ")+". ");

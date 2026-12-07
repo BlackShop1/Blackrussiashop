@@ -31,11 +31,12 @@ $("#lf").onsubmit=async e=>{
 $("#out").onclick=()=>{ls.del("bm_adm");$("#alg").value="";$("#pw").value="";showLogin("")};
 async function enter(){
   $("#login").hidden=true;$("#panel").hidden=false;$("#out").hidden=false;
-  await Promise.all([loadBans(),loadAds()]);
+  await Promise.all([loadBans(),loadAds(),loadMods(),loadVers(),loadReps(),loadWinter()]);
 }
 document.querySelectorAll("#adm .tabs button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("#adm .tabs button").forEach(x=>x.setAttribute("aria-pressed",x===b));
-  $("#tBn").hidden=b.dataset.t!=="bn";$("#tAds").hidden=b.dataset.t!=="ads";
+  const T={bn:"#tBn",ads:"#tAds",mod:"#tMod",ver:"#tVer",rep:"#tRep",look:"#tLook"};
+  Object.entries(T).forEach(([k,id])=>{$(id).hidden=b.dataset.t!==k});
 });
 
 /* ---------- баннеры ---------- */
@@ -191,7 +192,7 @@ function drawAds(){
       h("div",null,
         h("h3",{text:a.title}),
         h("p",{text:(a.type==="buy"?"Куплю":"Продаю")+" · "+(a.srv?a.srv+" · ":"")+a.cat+" · "+(a.price?fmt(a.price):"договорная")}),
-        h("p",null,a.nick+" · ",h("button",{class:"u",type:"button",text:"@"+a.tg,title:"Показать все объявления этого пользователя",onclick:()=>{$("#aq").value=a.tg;drawAds()}}),a.ts?" · "+ago(a.ts):""),
+        h("p",null,a.nick+" · ",h("button",{class:"u",type:"button",text:isV(a.tg)?"✔ снять отметку":"✔ проверен",title:"Отметка «Проверенный продавец»",onclick:()=>toggleVer(a.tg,a.nick)}),"  ",h("button",{class:"u",type:"button",text:"@"+a.tg,title:"Показать все объявления этого пользователя",onclick:()=>{$("#aq").value=a.tg;drawAds()}}),a.ts?" · "+ago(a.ts):""),
         h("p",{class:"d",text:a.desc})),
       h("button",{class:"btn sm",type:"button",text:"Удалить",onclick:ev=>delAd(a,ev.target)})));
   });
@@ -235,6 +236,185 @@ async function openAd(a){
 $("#pvx").onclick=()=>pvd.close();
 pvd.addEventListener("click",e=>{if(e.target===pvd)pvd.close()});
 
+
+
+/* ---------- модераторы ---------- */
+let mods=[];
+const okTg=t=>/^[A-Za-z0-9_]{5,32}$/.test(t);
+const cleanTg=v=>String(v||"").trim().replace(/^(https?:\/\/)?(www\.)?(t|telegram)\.me\//i,"").replace(/^@/,"").split(/[\/?#\s]/)[0];
+async function loadMods(){
+  try{
+    let j=await db("GET","/moderators");
+    if(j===null||typeof j!=="object"){
+      /* первый запуск: заносим в базу уже существующего модератора */
+      j={_init:1,adik:{id:"adik",name:"adik",tg:"Adik2_0_0_2",order:1,ts:Date.now()}};
+      await db("PUT","/moderators",j);
+    }
+    mods=Object.entries(j).filter(([k,v])=>k[0]!=="_"&&v&&typeof v==="object").map(([k,v])=>({id:String(v.id||k),name:String(v.name||"").slice(0,30),tg:String(v.tg||""),order:Number(v.order)||0,ts:Number(v.ts)||0})).filter(m=>okTg(m.tg)).sort((a,b)=>a.order-b.order||a.ts-b.ts);
+  }catch(e){toast("Не удалось загрузить модераторов."+permMsg(e));mods=[]}
+  drawMods();
+}
+function drawMods(){
+  $("#nM").textContent=mods.length;$("#mCount").textContent=mods.length+" / 20";
+  const box=$("#mList");box.textContent="";
+  if(!mods.length)box.append(h("div",{class:"empty",text:"Модераторов пока нет. На странице «Админы» рамка будет пустой."}));
+  mods.forEach((m,i)=>{
+    const ed=h("div",{class:"edit",hidden:true});
+    const nm=h("input",{value:m.name,maxlength:30,"aria-label":"Имя"}),tg=h("input",{value:"@"+m.tg,autocapitalize:"off",spellcheck:"false","aria-label":"Telegram"});
+    ed.append(h("div",{class:"row"},h("div",null,h("label",{text:"Имя"}),nm),h("div",null,h("label",{text:"Telegram"}),tg)),
+      h("div",{class:"btns"},h("button",{class:"btn sm",type:"button",text:"Сохранить",onclick:async ev=>{
+        const t=cleanTg(tg.value),n=nm.value.trim()||t;
+        if(!okTg(t))return toast("Telegram: 5–32 символа, латиница, цифры и _");
+        if(mods.some(x=>x.id!==m.id&&x.tg.toLowerCase()===t.toLowerCase()))return toast("Такой модератор уже есть");
+        ev.target.disabled=true;
+        try{await db("PATCH","/moderators/"+encodeURIComponent(m.id),{name:n.slice(0,30),tg:t});toast("Сохранено");await loadMods()}
+        catch(e){toast("Не удалось сохранить."+permMsg(e));ev.target.disabled=false}
+      }}),h("button",{class:"btn sm dark",type:"button",text:"Отмена",onclick:()=>ed.hidden=true})));
+    box.append(h("div",{class:"mo"},
+      h("div",{class:"mav",text:(m.name||m.tg).charAt(0).toUpperCase()}),
+      h("div",{class:"mx"},h("h3",{text:m.name||m.tg}),h("p",null,h("a",{class:"u",href:"https://t.me/"+m.tg,target:"_blank",rel:"noopener noreferrer",text:"@"+m.tg})),
+        h("div",{class:"btns"},
+          h("button",{class:"btn sm dark",type:"button",text:"↑",disabled:i===0,"aria-label":"Выше",onclick:()=>moveMod(i,-1)}),
+          h("button",{class:"btn sm dark",type:"button",text:"↓",disabled:i===mods.length-1,"aria-label":"Ниже",onclick:()=>moveMod(i,1)}),
+          h("button",{class:"btn sm dark",type:"button",text:"Изменить",onclick:()=>ed.hidden=!ed.hidden}),
+          h("button",{class:"btn sm",type:"button",text:"Удалить",onclick:()=>delMod(m)})),
+        ed)));
+  });
+  $("#mf").hidden=mods.length>=20;
+}
+async function moveMod(i,d){
+  const arr=mods.slice(),j=i+d;if(j<0||j>=arr.length)return;
+  [arr[i],arr[j]]=[arr[j],arr[i]];
+  const p={};arr.forEach((x,k)=>p[x.id+"/order"]=k+1);
+  try{await db("PATCH","/moderators",p);await loadMods()}catch(e){toast("Не удалось поменять порядок."+permMsg(e))}
+}
+async function delMod(m){
+  if(!confirm("Убрать модератора "+(m.name||m.tg)+" (@"+m.tg+")?"))return;
+  try{await db("DELETE","/moderators/"+encodeURIComponent(m.id));toast("Модератор удалён");await loadMods()}
+  catch(e){toast("Не удалось удалить."+permMsg(e))}
+}
+$("#mf").onsubmit=async e=>{
+  e.preventDefault();
+  const err=x=>{$("#merr").textContent=x;return false};err("");
+  const t=cleanTg($("#mTg").value),n=$("#mName").value.trim()||t;
+  if(!t)return err("Вставьте Telegram модератора, например @username.");
+  if(!okTg(t))return err("Telegram: 5–32 символа, только латиница, цифры и _.");
+  if(mods.some(x=>x.tg.toLowerCase()===t.toLowerCase()))return err("Этот модератор уже добавлен.");
+  if(mods.length>=20)return err("Максимум 20 модераторов.");
+  const b=$("#mbtn");b.disabled=true;
+  try{
+    const id=uid();
+    await db("PUT","/moderators/"+id,{id,name:n.slice(0,30),tg:t,order:mods.reduce((m,x)=>Math.max(m,x.order),0)+1,ts:Date.now()});
+    $("#mf").reset();toast("Модератор добавлен");await loadMods();
+  }catch(x){err("Не удалось добавить."+permMsg(x))}
+  b.disabled=false;
+};
+
+
+/* ---------- проверенные продавцы ---------- */
+let vers=[];
+const isV=tg=>vers.some(v=>v.tg.toLowerCase()===String(tg).toLowerCase());
+async function loadVers(){
+  try{
+    const j=await db("GET","/verified");
+    vers=Object.entries(j&&typeof j==="object"?j:{}).map(([k,v])=>({key:k,tg:String(v&&v.tg||k),note:String(v&&v.note||""),ts:Number(v&&v.ts)||0})).filter(v=>okTg(v.tg)).sort((a,b)=>b.ts-a.ts);
+  }catch(e){toast("Не удалось загрузить проверенных."+permMsg(e));vers=[]}
+  drawVers();if(typeof drawAds==="function")drawAds();
+}
+function drawVers(){
+  $("#nV").textContent=vers.length;$("#vCount").textContent=vers.length+" шт.";
+  const box=$("#vList");box.textContent="";
+  if(!vers.length)box.append(h("div",{class:"empty",text:"Проверенных пока нет."}));
+  vers.forEach(v=>box.append(h("div",{class:"vr"},
+    h("div",{class:"vok"}),
+    h("div",{class:"mx"},h("h3",{text:"@"+v.tg}),v.note?h("p",{text:v.note}):null),
+    h("button",{class:"btn sm",type:"button",text:"Снять",onclick:()=>unVer(v)}))));
+  box.querySelectorAll(".vok").forEach(e=>e.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.500 4.500L19 7.500"/></svg>');
+}
+async function addVer(tg,note){
+  tg=cleanTg(tg);if(!okTg(tg))throw new Error("Telegram: 5–32 символа, латиница, цифры и _.");
+  await db("PUT","/verified/"+encodeURIComponent(tg.toLowerCase()),{tg,note:String(note||"").slice(0,40),ts:Date.now()});
+}
+async function unVer(v){
+  if(!confirm("Снять отметку «Проверен» с @"+v.tg+"?"))return;
+  try{await db("DELETE","/verified/"+encodeURIComponent(v.key));toast("Отметка снята");await loadVers()}catch(e){toast("Не удалось снять."+permMsg(e))}
+}
+async function toggleVer(tg,nick){
+  try{
+    const cur=vers.find(v=>v.tg.toLowerCase()===String(tg).toLowerCase());
+    if(cur)await db("DELETE","/verified/"+encodeURIComponent(cur.key));else await addVer(tg,nick);
+    toast(cur?"Отметка снята":"Продавец отмечен как проверенный");await loadVers();
+  }catch(e){toast(e.message&&!e.status?e.message:"Не удалось сохранить."+permMsg(e))}
+}
+$("#vf").onsubmit=async e=>{
+  e.preventDefault();const err=x=>{$("#verr").textContent=x;return false};err("");
+  const t=cleanTg($("#vTg").value);
+  if(!t)return err("Вставьте Telegram продавца, например @username.");
+  if(isV(t))return err("Этот продавец уже отмечен.");
+  const b=$("#vbtn");b.disabled=true;
+  try{await addVer(t,$("#vNote").value.trim());$("#vf").reset();toast("Продавец отмечен");await loadVers()}
+  catch(x){err(x.status?"Не удалось сохранить."+permMsg(x):x.message)}
+  b.disabled=false;
+};
+
+/* ---------- жалобы ---------- */
+let reps=[];
+async function loadReps(){
+  try{
+    const j=await db("GET","/reports");
+    reps=Object.entries(j&&typeof j==="object"?j:{}).map(([k,v])=>v&&typeof v==="object"?{id:String(v.id||k),adId:String(v.adId||""),node:v.node==="buyouts"?"buyouts":"ads",title:String(v.title||""),tg:String(v.tg||""),nick:String(v.nick||""),reason:String(v.reason||""),text:String(v.text||""),ts:Number(v.ts)||0}:null).filter(r=>r&&r.adId).sort((a,b)=>b.ts-a.ts);
+  }catch(e){toast("Не удалось загрузить жалобы."+permMsg(e));reps=[]}
+  drawReps();
+}
+function drawReps(){
+  $("#nR").textContent=reps.length;$("#rCount").textContent=reps.length+" шт.";
+  const box=$("#rList");box.textContent="";
+  if(!reps.length)box.append(h("div",{class:"empty",text:"Жалоб нет — всё спокойно."}));
+  reps.forEach(r=>{
+    const same=reps.filter(x=>x.adId===r.adId).length;
+    box.append(h("div",{class:"rp"},h("div",{class:"mx"},
+      h("h3",{text:r.title||"Объявление"}),
+      h("p",{class:"why",text:r.reason+(same>1?" · всего жалоб на это объявление: "+same:"")}),
+      r.text?h("p",{text:"«"+r.text+"»"}):null,
+      h("p",{text:(r.node==="buyouts"?"Скупка":"Объявление")+" · "+r.nick+" · @"+r.tg+" · "+ago(r.ts)}),
+      h("div",{class:"btns"},
+        h("a",{class:"btn sm dark",href:(r.node==="buyouts"?"buyout.html":"ads.html")+"#ad="+encodeURIComponent(r.adId),target:"_blank",rel:"noopener noreferrer",text:"Открыть"}),
+        h("button",{class:"btn sm",type:"button",text:"Удалить объявление",onclick:ev=>delByReport(r,ev.target)}),
+        h("button",{class:"btn sm dark",type:"button",text:"Отклонить",onclick:()=>dismissRep(r)})))));
+  });
+}
+async function dismissRep(r){
+  try{await db("DELETE","/reports/"+encodeURIComponent(r.id));reps=reps.filter(x=>x.id!==r.id);drawReps();toast("Жалоба отклонена")}catch(e){toast("Не удалось отклонить."+permMsg(e))}
+}
+async function delByReport(r,btn){
+  if(!confirm("Удалить объявление «"+r.title+"» и все жалобы на него?"))return;
+  btn.disabled=true;
+  try{
+    const ph=r.node==="buyouts"?"/buyouts_ph/":"/photos/",last=r.node==="buyouts"?"/buyouts_last":"/last";
+    await db("DELETE","/"+r.node+"/"+encodeURIComponent(r.adId));
+    db("DELETE",ph+encodeURIComponent(r.adId)).catch(()=>{});db("PUT",last,Date.now()).catch(()=>{});
+    for(const x of reps.filter(x=>x.adId===r.adId))await db("DELETE","/reports/"+encodeURIComponent(x.id)).catch(()=>{});
+    reps=reps.filter(x=>x.adId!==r.adId);drawReps();toast("Объявление удалено");loadAds();
+  }catch(e){btn.disabled=false;toast("Не удалось удалить."+permMsg(e))}
+}
+$("#rref").onclick=()=>loadReps();
+
+/* ---------- оформление: зима ---------- */
+let winOn=false;
+function drawWin(){
+  $("#winSw").setAttribute("aria-checked",winOn);$("#nL").textContent=winOn?"❄":"—";
+  $("#winMsg").textContent=winOn?"Сейчас на сайте: зима включена.":"Сейчас на сайте: зима выключена.";
+}
+async function loadWinter(){
+  try{const j=await db("GET","/settings/winter");winOn=j===true||j==="1"||j===1}catch(e){toast("Не удалось загрузить настройку."+permMsg(e))}
+  drawWin();
+}
+$("#winSw").onclick=async ev=>{
+  const b=ev.currentTarget,v=!winOn;b.disabled=true;
+  try{await db("PUT","/settings/winter",v);winOn=v;try{localStorage.setItem("bm_winter",v?"1":"0")}catch(e){}toast(v?"Зима включена ❄":"Зима выключена");drawWin()}
+  catch(e){toast("Не удалось сохранить."+permMsg(e))}
+  b.disabled=false;
+};
 
 /* ---------- переключение: сайт / админка ---------- */
 let started=false;

@@ -264,3 +264,164 @@ body{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 .vs b{color:var(--text);font-weight:700}
 .vs .on b{color:var(--ok)}
 .vs .on::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:4px}
+
+/* ---------- v10: описание (свёрнуто / развёрнуто) ---------- */
+.dsc{max-height:84px;overflow:hidden;position:relative;transition:max-height .45s ease;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
+.dsc.open{-webkit-mask-image:none;mask-image:none}
+.dsc p:last-child{margin-bottom:0}
+.dsc-t{display:inline-flex;align-items:center;gap:8px;margin:6px 0 22px;padding:6px 14px 6px 12px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.25);color:#fff;cursor:pointer;font:500 14px Rubik,sans-serif;border-radius:999px}
+.dsc-t:hover{border-color:var(--orange);color:var(--orange)}
+.dsc-t svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .35s}
+.dsc-t[aria-expanded=true] svg{transform:rotate(180deg)}
+
+/* ---------- анимация логотипа ---------- */
+.hr{position:relative}
+.hr img.pre{opacity:0}
+.hr img{cursor:pointer}
+.fx{position:absolute;left:50%;top:50%;pointer-events:none;z-index:2;will-change:transform,opacity}
+
+/* ---------- главная: простые плитки ---------- */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.tile{display:flex;align-items:center;gap:14px;padding:16px 18px;text-decoration:none;color:var(--text);background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--c)}
+.tile:hover{background:var(--panel2);border-color:var(--c)}
+.tile svg{width:32px;height:32px;flex:0 0 auto;fill:none;stroke:var(--c);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tile .tt{flex:1;min-width:0}
+.tile strong{display:block;font:400 19px/1.2 "Russo One",sans-serif}
+.tile .tt span{display:block;color:var(--mute);font-size:13px}
+.tile i{font-style:normal;font-size:28px;color:var(--mute);line-height:1}
+.more{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--orange);padding:0}
+.more summary{cursor:pointer;padding:14px 16px;font:400 15px "Russo One",sans-serif;text-transform:uppercase;list-style:none;display:flex;justify-content:space-between;align-items:center}
+.more summary::-webkit-details-marker{display:none}
+.more summary::after{content:"+";font-size:24px;color:var(--orange);line-height:1}
+.more[open] summary::after{content:"–"}
+.more .mb{padding:0 16px 18px}
+
+/* ---------- админы: простые рамки ---------- */
+.grp{position:relative;margin-top:34px;padding:28px 14px 14px;border:2px solid var(--c);background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.01))}
+.grp>h3{position:absolute;top:-17px;left:14px;margin:0;padding:6px 22px 6px 14px;background:var(--c);color:#fff;font:400 14px/1.2 "Russo One",sans-serif;text-transform:uppercase;letter-spacing:.4px;clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%)}
+.mlist{display:grid;gap:10px}
+.mem{display:flex;align-items:center;gap:14px;padding:12px 14px;text-decoration:none;color:var(--text);background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--c)}
+.mem:hover{background:var(--panel2);border-color:var(--c)}
+.mem .av{flex:0 0 auto;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--c)}
+.mem .av svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mem .mi{flex:1;min-width:0}
+.mem em{display:block;font-style:normal;color:var(--mute);font-size:13px}
+.mem strong{display:block;font:400 20px/1.2 "Russo One",sans-serif;overflow-wrap:anywhere}
+.mem small{display:block;color:var(--orange);font-size:14px;overflow-wrap:anywhere}
+.mem .go{flex:0 0 auto;font:400 12px "Russo One",sans-serif;text-transform:uppercase;color:var(--c);border:1px solid var(--c);padding:6px 12px}
+.mem:hover .go{background:var(--c);color:#fff}
+@media(max-width:420px){.mem .go{display:none}}
+
+/* ---------- баннеры: без чёрных экранов ---------- */
+.bn{background:linear-gradient(120deg,#160707,#0d0d0d 60%,#1a0a05)}
+.bn:not(.rdy)::before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,90,31,.18) 50%,transparent 70%);background-size:220% 100%;animation:bnsh 1.3s linear infinite}
+@keyframes bnsh{from{background-position:120% 0}to{background-position:-120% 0}}
+.bs img,.bs video{background:transparent}
+@media(prefers-reduced-motion:reduce){.dsc,.dsc-t svg{transition:none}.bn:not(.rdy)::before{animation:none}}
+
+/* ---------- v10: красивая админ-панель ---------- */
+#adm{background:radial-gradient(700px 360px at 85% -60px,rgba(215,25,32,.22),transparent 70%),radial-gradient(600px 300px at 0 180px,rgba(255,90,31,.10),transparent 70%)}
+#adm .phead{margin:0 0 18px}
+#adm .phead h1{margin:0;font:400 clamp(24px,6vw,34px)/1.1 "Russo One",sans-serif;text-transform:uppercase;background:linear-gradient(90deg,#fff,#ffb08f);-webkit-background-clip:text;background-clip:text;color:transparent}
+#adm .phead p{margin:6px 0 0;color:var(--mute);font-size:14px}
+#adm .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;overflow:visible;margin-bottom:26px}
+#adm .tabs button{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:14px 14px 12px;clip-path:var(--cut);background:linear-gradient(180deg,#171717,#0e0e0e);border:0;border-top:3px solid var(--line);text-align:left;font-size:13px;line-height:1.2;transition:transform .15s,border-color .15s}
+#adm .tabs button:hover{transform:translateY(-2px);border-top-color:var(--orange)}
+#adm .tabs button svg{width:24px;height:24px;fill:none;stroke:var(--orange);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-bottom:6px}
+#adm .tabs button b{margin:0;font:400 28px/1 "Russo One",sans-serif;color:#fff;position:absolute;right:14px;top:12px}
+#adm .tabs button[aria-pressed=true]{background:linear-gradient(135deg,var(--red),var(--orange));border-top-color:#fff;box-shadow:0 8px 24px rgba(215,25,32,.35)}
+#adm .tabs button[aria-pressed=true] svg{stroke:#fff}
+#adm .tabs button[aria-pressed=true] b{color:#fff}
+@media(max-width:420px){#adm .tabs button{padding:12px 10px 10px;font-size:11px}#adm .tabs button b{font-size:22px;right:10px;top:10px}}
+#adm .login{max-width:440px;margin-top:34px;padding:26px 24px;border-left:0;border-top:4px solid var(--red);box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#adm .lg{text-align:center}
+#adm .lg img{width:84px;height:auto;filter:drop-shadow(0 8px 20px rgba(215,25,32,.45))}
+#adm .lg h2{margin:8px 0 2px;font:400 24px "Russo One",sans-serif;text-transform:uppercase}
+#adm .lg p{margin:0;color:var(--mute);font-size:13px}
+#adm .box,#adm .bi,#adm .ad,#adm .mo{border:1px solid #262626;border-left-width:4px;transition:border-color .15s,background .15s}
+#adm .bi:hover,#adm .ad:hover,#adm .mo:hover{background:#171717;border-color:#3a3a3a;border-left-color:var(--orange)}
+#adm .mo{display:flex;gap:14px;align-items:flex-start;padding:14px;background:var(--panel);border-left-color:var(--orange);clip-path:var(--cut)}
+#adm .mav{flex:0 0 auto;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--red),var(--orange));font:400 22px "Russo One",sans-serif;box-shadow:0 6px 18px rgba(215,25,32,.35)}
+#adm .mx{flex:1;min-width:0}
+#adm .mo h3{margin:0;font:400 18px/1.2 "Russo One",sans-serif;overflow-wrap:anywhere}
+#adm .mo p{margin:2px 0 0;font-size:14px}
+#adm .mo a.u{color:var(--orange);text-decoration:none}
+#adm .mo .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#adm .st small{background:var(--panel2);padding:2px 10px;border-radius:999px}
+#adm input,#adm select,#adm textarea{transition:border-color .15s,box-shadow .15s}
+#adm input:focus,#adm select:focus,#adm textarea:focus{box-shadow:0 0 0 3px rgba(255,90,31,.18)}
+#adm header .btn.sm{min-height:36px}
+
+/* ---------- v11: цена, избранное, проверенные, действия ---------- */
+.prc{margin:0 0 14px}
+.prr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.prr .pl{font:400 14px "Russo One",sans-serif;color:var(--mute);margin-right:4px}
+.prr input{flex:1 1 110px;max-width:190px;min-height:44px;border-left:4px solid var(--orange)}
+.prr .pd{color:var(--mute)}
+.pq{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.pq::-webkit-scrollbar{display:none}
+.pqb{flex:0 0 auto;border:1px solid var(--line);background:var(--panel);color:var(--text);padding:6px 14px;font:500 13px Rubik,sans-serif;cursor:pointer;border-radius:999px}
+.pqb:hover{border-color:var(--orange);color:var(--orange)}
+.chip.fav svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;vertical-align:-2px;margin-right:6px}
+.chip.fav[aria-pressed=true] svg{fill:#fff}
+.ib{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;background:none;color:var(--mute);cursor:pointer;font:500 13px Rubik,sans-serif;padding:6px 8px;min-height:36px}
+.ib svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib:hover{color:var(--orange)}
+.ib:disabled{opacity:.5}
+.mini{display:flex;gap:4px;justify-content:space-between;border-top:1px solid var(--line);margin:4px -4px 0;padding-top:6px}
+.ib.heart{position:absolute;right:8px;top:8px;z-index:3;width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;padding:0;backdrop-filter:blur(4px)}
+.ib.heart svg{width:20px;height:20px}
+.ib.heart.on{background:var(--red)}
+.ib.heart.on svg{fill:#fff;animation:pop .35s}
+@keyframes pop{50%{transform:scale(1.35)}}
+.zoomable::after{right:54px!important}
+.vf{display:inline-flex;align-items:center;gap:3px;margin-left:8px;padding:1px 8px 1px 5px;border-radius:999px;background:rgba(47,211,107,.14);border:1px solid rgba(47,211,107,.5);color:var(--ok);font-size:12px;font-weight:500;vertical-align:1px}
+.vf svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.card.hl{outline:2px solid var(--orange);outline-offset:3px;animation:hl 1s ease 3}
+@keyframes hl{50%{outline-color:#fff}}
+#repd select,#repd textarea{width:100%}
+
+/* ---------- зима ---------- */
+#snow{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:25}
+html.winter body:not(.admin-mode) :is(.btn,.chip,.tile,.mem,.card,.adm,.more,.fpanel,.adnote,.grp,.pqb){position:relative}
+html.winter body:not(.admin-mode) :is(.btn,.chip,.tile,.mem,.card,.adm,.more,.fpanel,.adnote,.grp)::before{content:"";position:absolute;left:0;right:0;top:0;height:9px;z-index:3;pointer-events:none;
+ background:
+  radial-gradient(ellipse 11px 6px at 11px 0,#fff 96%,transparent 100%) 0 0/22px 9px repeat-x,
+  radial-gradient(ellipse 15px 8px at 7px 0,#fff 96%,transparent 100%) 6px 0/30px 9px repeat-x,
+  radial-gradient(ellipse 13px 8px at 13px 0,#bcd4ee 96%,transparent 100%) 0 2px/26px 9px repeat-x}
+html.winter body:not(.admin-mode) :is(.card,.grp,.more)::before{height:12px;background-size:26px 12px,36px 12px,30px 12px}
+html.winter body:not(.admin-mode) .tabbar::before{content:"";position:absolute;left:14px;right:14px;top:-6px;height:10px;pointer-events:none;
+ background:
+  radial-gradient(ellipse 12px 7px at 12px 10px,#fff 96%,transparent 100%) 0 0/24px 10px repeat-x,
+  radial-gradient(ellipse 16px 9px at 8px 10px,#fff 96%,transparent 100%) 5px 0/34px 10px repeat-x}
+html.winter body:not(.admin-mode) footer{position:relative}
+html.winter body:not(.admin-mode) footer::before{content:"";position:absolute;left:0;right:0;top:-3px;height:14px;pointer-events:none;
+ background:
+  radial-gradient(ellipse 20px 10px at 20px 0,#fff 96%,transparent 100%) 0 0/40px 14px repeat-x,
+  radial-gradient(ellipse 28px 13px at 12px 0,#fff 96%,transparent 100%) 14px 0/58px 14px repeat-x,
+  radial-gradient(ellipse 24px 12px at 22px 0,#bcd4ee 96%,transparent 100%) 0 3px/46px 14px repeat-x}
+html.winter .flag{background:linear-gradient(90deg,#fff 0 33.4%,#5a9bde 33.4% 66.7%,var(--red) 66.7%)}
+
+/* ---------- админ-панель: новые вкладки ---------- */
+#adm .tabs button{padding:12px 12px 10px}
+#adm .tabs button b{font-size:24px}
+#adm .rp,#adm .vr{display:flex;gap:14px;align-items:flex-start;padding:14px;background:var(--panel);border:1px solid #262626;border-left:4px solid var(--red);clip-path:var(--cut)}
+#adm .vr{border-left-color:var(--ok);align-items:center}
+#adm .rp h3,#adm .vr h3{margin:0;font:400 17px/1.25 "Russo One",sans-serif;overflow-wrap:anywhere}
+#adm .rp p,#adm .vr p{margin:3px 0 0;font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+#adm .rp .why{color:#ffb08f;font-weight:500}
+#adm .rp .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#adm .rp .mx,#adm .vr .mx{flex:1;min-width:0}
+#adm .vok{flex:0 0 auto;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(47,211,107,.15);border:1px solid var(--ok);color:var(--ok)}
+#adm .vok svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#adm .swr{display:flex;align-items:center;gap:16px}
+#adm .swr .swi{flex:0 0 auto;width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,#1c57a5,#5a9bde)}
+#adm .swr .swi svg{width:30px;height:30px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round}
+#adm .swr h3{margin:0;font:400 20px "Russo One",sans-serif}
+#adm .swr p{margin:4px 0 0;color:var(--mute);font-size:13px}
+#adm .swr>div{flex:1;min-width:0}
+#adm .sw{flex:0 0 auto;position:relative;width:60px;height:34px;border:0;border-radius:999px;background:#333;cursor:pointer;transition:background .2s;padding:0}
+#adm .sw i{position:absolute;left:4px;top:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s}
+#adm .sw[aria-checked=true]{background:linear-gradient(135deg,var(--red),var(--orange))}
+#adm .sw[aria-checked=true] i{transform:translateX(26px)}
+#adm .sw[disabled]{opacity:.6}

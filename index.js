@@ -1,9 +1,77 @@
 layout("home");
+
+/* ---------- описание: свернуть / развернуть ---------- */
+(function(){
+  const d=$("#dsc"),t=$("#dscT");if(!d||!t)return;
+  const lab=t.querySelector("span");let open=false;
+  t.onclick=()=>{
+    open=!open;t.setAttribute("aria-expanded",open);lab.textContent=open?"Свернуть":"Подробнее";
+    if(open){d.classList.add("open");d.style.maxHeight=d.scrollHeight+"px";setTimeout(()=>{if(open)d.style.maxHeight="none"},480)}
+    else{d.style.maxHeight=d.scrollHeight+"px";d.offsetHeight;d.classList.remove("open");d.style.maxHeight=""}
+  };
+})();
+
+/* ---------- логотип: прилетает издалека, делает круг, взрывается и встаёт на место ---------- */
+(function(){
+  const box=document.querySelector(".hr"),img=box&&box.querySelector("img"),hero=document.querySelector(".hero");
+  if(!img||!hero)return;
+  const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(reduce||!img.animate){img.classList.remove("pre");return}
+  const easeIO=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2,easeO=t=>1-Math.pow(1-t,3);
+  const SH=getComputedStyle(img).filter;let run=0,anims=[];
+  const flt=x=>(SH&&SH!=="none"?SH+" ":"")+x;
+  function stop(){anims.forEach(a=>{try{a.cancel()}catch(e){}});anims=[];box.querySelectorAll(".fx").forEach(e=>e.remove())}
+  function fx(css){const e=document.createElement("div");e.className="fx";e.style.cssText=css;box.append(e);return e}
+  function burst(W){
+    const cols=["#ff5a1f","#d71920","#ffffff","#ffb347","#ff3b1f"];
+    const ring=(c,w,sc,ms,dl)=>{const e=fx("width:"+W*.3+"px;height:"+W*.3+"px;margin:"+(-W*.15)+"px 0 0 "+(-W*.15)+"px;border-radius:50%;border:"+w+"px solid "+c);
+      anims.push(e.animate([{transform:"scale(.2)",opacity:.95},{transform:"scale("+sc+")",opacity:0}],{duration:ms,delay:dl,easing:"cubic-bezier(.1,.7,.2,1)",fill:"both"}))};
+    ring("#fff",4,6,700,0);ring("#ff5a1f",6,9,950,70);
+    const fl=fx("width:"+W*1.6+"px;height:"+W*1.6+"px;margin:"+(-W*.8)+"px 0 0 "+(-W*.8)+"px;border-radius:50%;background:radial-gradient(circle,#fff,rgba(255,140,40,.8) 35%,transparent 70%)");
+    anims.push(fl.animate([{transform:"scale(.2)",opacity:1},{transform:"scale(1.2)",opacity:0}],{duration:520,easing:"ease-out",fill:"both"}));
+    for(let k=0;k<44;k++){
+      const w=4+Math.random()*7,h=w*(1.5+Math.random()*2),c=cols[k%cols.length];
+      const e=fx("width:"+w+"px;height:"+h+"px;background:"+c+";clip-path:polygon(50% 0,100% 100%,0 100%);box-shadow:0 0 8px "+c);
+      const a=Math.random()*Math.PI*2,d=W*(.5+Math.random()*1.1),dx=Math.cos(a)*d,dy=Math.sin(a)*d,r=Math.random()*720-360;
+      anims.push(e.animate([{transform:"translate(-50%,-50%) translate(0,0) rotate(0) scale(1)",opacity:1},
+        {transform:"translate(-50%,-50%) translate("+dx+"px,"+dy+"px) rotate("+r+"deg) scale(.2)",opacity:0}],
+        {duration:650+Math.random()*650,easing:"cubic-bezier(.1,.8,.3,1)",fill:"both"}));
+    }
+    const boom=img.animate([
+      {transform:"translate(0,0) scale(1.15) rotate(-4deg)",filter:flt("brightness(1)"),offset:0},
+      {transform:"translate(0,0) scale(.7) rotate(-4deg)",filter:flt("brightness(1.8)"),offset:.18},
+      {transform:"translate(0,0) scale(1.5) rotate(-4deg)",filter:flt("brightness(3.2) saturate(1.6)"),offset:.34},
+      {transform:"translate(0,0) scale(.93) rotate(-4deg)",filter:flt("brightness(1.2)"),offset:.62},
+      {transform:"translate(0,0) scale(1.04) rotate(-4deg)",filter:flt("brightness(1)"),offset:.82},
+      {transform:"translate(0,0) scale(1) rotate(-4deg)",filter:flt("brightness(1)"),offset:1}
+    ],{duration:900,easing:"ease-out"});
+    anims.push(boom);
+    hero.animate([{transform:"translate(0,0)"},{transform:"translate(-4px,3px)"},{transform:"translate(4px,-3px)"},{transform:"translate(-2px,2px)"},{transform:"translate(0,0)"}],{duration:380,delay:300});
+  }
+  function play(){
+    stop();const my=++run,W=img.offsetWidth||150;
+    const R=W*.8,S={x:-W*2.2,y:-W*1.5},E={x:-R,y:0},N=90,fr=[];
+    for(let i=0;i<=N;i++){
+      const t=i/N;let x,y,s,rot;
+      if(t<.4){const u=easeO(t/.4);x=S.x+(E.x-S.x)*u;y=S.y+(E.y-S.y)*u-Math.sin(u*Math.PI)*W*.35;s=.04+.5*u;rot=-40+36*u}
+      else{const k=(t-.4)/.6,th=Math.PI+Math.PI*2*k,r=R*(1-easeIO(k));x=r*Math.cos(th);y=r*Math.sin(th);s=.54+.61*easeIO(k);rot=-4-22*Math.sin(Math.PI*2*k)}
+      fr.push({transform:"translate("+x.toFixed(1)+"px,"+y.toFixed(1)+"px) scale("+s.toFixed(3)+") rotate("+rot.toFixed(1)+"deg)",opacity:Math.min(1,t/.1),offset:t});
+    }
+    const fly=img.animate(fr,{duration:2500,easing:"linear",fill:"forwards"});
+    anims.push(fly);img.classList.remove("pre");
+    fly.finished.then(()=>{if(my!==run)return;burst(W);fly.cancel()}).catch(()=>{});
+  }
+  let started=false;
+  const go=()=>{if(started)return;started=true;play()};
+  (img.decode?img.decode():Promise.resolve()).catch(()=>{}).then(()=>requestAnimationFrame(go));
+  setTimeout(()=>{go();img.classList.remove("pre")},3500); /* страховка: логотип никогда не останется скрытым */
+  img.addEventListener("click",()=>{if(started)play()});
+})();
 (function(){
   const s=$("#mySrv"),m=$("#srvMsg");
   SERVERS.forEach(n=>{const o=document.createElement("option");o.value=n;o.textContent=n;s.append(o)});
   s.value=getSrv();
-  const say=()=>m.textContent=s.value?"Выбран сервер: "+s.value+". Он сохранён и подставится на всех страницах.":"Показываются все серверы.";
+  const say=()=>m.textContent=s.value?"Выбран: "+s.value+". Сайт запомнит.":"Показываются все серверы.";
   say();
   s.onchange=()=>{setSrv(s.value);say();layout("home");toast("Сервер сохранён")};
 })();
@@ -24,6 +92,10 @@ async function bMedia(b){
     const r=await net(DB+"/bmedia/"+encodeURIComponent(b.id)+".json");
     if(r.ok){const j=await r.json();if(typeof j==="string"&&j.startsWith("data:")&&okMedia(j,b.kind))b.url=j}
   }else b.url=b.src;
+  /* видео из data: превращаем в blob — оно стартует заметно быстрее */
+  if(b.url&&b.kind==="video"&&b.url.startsWith("data:")){
+    try{b.url=URL.createObjectURL(await (await fetch(b.url)).blob())}catch(e){}
+  }
   return b.url||"";
 }
 function bPrep(b){
@@ -31,17 +103,18 @@ function bPrep(b){
     const u=await bMedia(b).catch(()=>"");
     if(!u){b.bad=1;return}
     const m=document.createElement(b.kind==="video"?"video":"img");
+    b.el.append(m); /* сразу в страницу (скрыто) — браузер грузит ролик заранее */
     await new Promise(ok=>{
-      const t=setTimeout(ok,12000),done=()=>{clearTimeout(t);ok()};
+      const t=setTimeout(ok,15000),done=()=>{clearTimeout(t);ok()};
       if(b.kind==="video"){
         m.muted=true;m.defaultMuted=true;m.playsInline=true;m.setAttribute("playsinline","");m.setAttribute("muted","");
         m.preload="auto";m.loop=bns.length===1;m.setAttribute("aria-hidden","true");
         m.onloadeddata=done;m.onerror=()=>{b.bad=1;done()};
         m.onended=()=>{if(bns[bi]!==b)return;if(bPaused){m.currentTime=0;m.play().catch(()=>{})}else bGo(bi+1)};
-        b.v=m;m.src=u;
+        b.v=m;m.src=u;m.load();
       }else{m.alt="";m.decoding="async";m.onload=done;m.onerror=()=>{b.bad=1;done()};m.src=u}
     });
-    if(!b.bad)b.el.append(m);
+    if(b.bad)m.remove();
   })());
 }
 function bArm(i){
@@ -49,21 +122,38 @@ function bArm(i){
   if(bns.length<2||bPaused||document.hidden)return;
   const b=bns[i];bTimer=setTimeout(()=>bGo(i+1),b.kind==="video"?45000:b.sec*1000);
 }
+/* запускаем ролик и ждём, пока пойдёт первый кадр — только потом показываем слайд */
+function bStart(v){
+  return new Promise(ok=>{
+    let d=0;const f=()=>{if(!d){d=1;ok()}};
+    setTimeout(f,900);
+    v.addEventListener("playing",()=>setTimeout(f,40),{once:true});
+    try{v.currentTime=0}catch(e){}
+    const p=v.play();if(p&&p.catch)p.catch(f);
+  });
+}
+let bTok=0;
 async function bGo(i){
   if(!bns.length)return;
-  clearTimeout(bTimer);i=(i+bns.length)%bns.length;bi=i;const b=bns[i];
-  bns.forEach((x,k)=>{x.el.classList.toggle("on",k===i);x.el.setAttribute("aria-hidden",k!==i);if(k!==i&&x.v)x.v.pause()});
-  BN.querySelectorAll(".bnd button").forEach((d,k)=>d.setAttribute("aria-current",k===i));
+  clearTimeout(bTimer);i=(i+bns.length)%bns.length;const my=++bTok,b=bns[i];
   await bPrep(b);
-  if(bi!==i)return;
+  if(my!==bTok)return;
   if(bns.every(x=>x.pr&&x.bad)){BSEC.hidden=true;return}
-  if(b.bad){if(bns.length>1)bTimer=setTimeout(()=>bGo(i+1),400);return}
-  if(b.v){b.v.currentTime=0;b.v.play().catch(()=>{})}
+  if(b.bad){if(bns.length>1)bTimer=setTimeout(()=>bGo(i+1),300);return}
+  if(b.v)await bStart(b.v);
+  if(my!==bTok)return;
+  bi=i;BN.classList.add("rdy");
+  bns.forEach((x,k)=>{
+    x.el.classList.toggle("on",k===i);x.el.setAttribute("aria-hidden",k!==i);
+    /* ушедший ролик после затухания ставим на начало — к следующему показу он уже готов */
+    if(k!==i&&x.v)setTimeout(()=>{if(bi!==k){x.v.pause();try{x.v.currentTime=0}catch(e){}}},700);
+  });
+  BN.querySelectorAll(".bnd button").forEach((d,k)=>d.setAttribute("aria-current",k===i));
   bArm(i);
-  if(bns.length>1)bPrep(bns[(i+1)%bns.length]);
+  bns.forEach(x=>bPrep(x)); /* остальные баннеры грузятся сразу, а не по очереди */
 }
 function bBuild(){
-  clearTimeout(bTimer);BN.textContent="";
+  clearTimeout(bTimer);bTok++;BN.textContent="";BN.classList.remove("rdy");
   if(!bns.length){BSEC.hidden=true;return}
   BSEC.hidden=false;
   bns.forEach(b=>{

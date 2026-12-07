@@ -1,14 +1,14 @@
 <!DOCTYPE html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Black Market</title><link rel="icon" href="logo.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css?v=9"></head><body>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Black Market</title><link rel="icon" href="logo.png"><link rel="preload" as="image" href="logo.png"><link rel="preconnect" href="https://market-eea9b-default-rtdb.firebaseio.com" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css?v=11"></head><body>
 <header id="hdr"></header>
-<section class="hero"><div class="wrap"><div><h2><span>Black</span><em>Market</em></h2><p>Сайт создан для того, чтобы облегчить поиск нужного вам товара в чате. Выкладывайте объявления о покупке и продаже, листайте товары и пишите владельцам напрямую в Telegram.</p><p class="srvnote">Сайт не ограничивается каким-либо одним сервером: он доступен абсолютно для каждого сервера. Выберите свой сервер ниже — он сохранится.</p><div class="hb"><a class="btn" href="ads.html">Объявления</a><a class="btn ghost" href="https://t.me/MinskBRchat" target="_blank" rel="noopener noreferrer">Наш чат</a></div></div><div class="hr"><img src="logo.png" alt="Логотип Black Market"></div></div></section>
+<section class="hero"><div class="wrap"><div><h2><span>Black</span><em>Market</em></h2><div class="dsc" id="dsc"><p>Сайт создан для того, чтобы облегчить поиск нужного вам товара в чате. Выкладывайте объявления о покупке и продаже, листайте товары и пишите владельцам напрямую в Telegram.</p><p class="srvnote">Сайт не ограничивается каким-либо одним сервером: он доступен абсолютно для каждого сервера. Выберите свой сервер ниже — он сохранится.</p></div><button class="dsc-t" id="dscT" type="button" aria-expanded="false" aria-controls="dsc"><span>Подробнее</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="hb"><a class="btn" href="ads.html">Объявления</a><a class="btn ghost" href="https://t.me/+uDWKd4z_j41kMDk6" target="_blank" rel="noopener noreferrer">Наш чат</a></div></div><div class="hr"><img class="pre" src="logo.png" alt="Логотип Black Market"></div></div></section>
 <section class="wrap bn-sec" id="banners" hidden aria-label="Баннеры"><div class="bn" id="bn"></div></section>
-<section class="wrap" id="server"><h2 class="st">Ваш сервер</h2><p class="stn">Выберите один раз — сайт запомнит выбор на всех страницах. Выбрали другой — запомнится другой.</p><div class="tools" style="margin-top:14px"><select id="mySrv" aria-label="Ваш сервер"><option value="">Все серверы</option></select></div><p class="hint" id="srvMsg"></p></section>
-<section class="wrap" id="stats"><h2 class="st">Рынок сейчас</h2><div class="sg staff2"><div class="adm" style="--c:var(--red)"><em>Объявлений</em><strong id="stA">…</strong></div><div class="adm" style="--c:var(--orange)"><em>Скупок</em><strong id="stB">…</strong></div></div><h3 class="tier">Где больше всего объявлений</h3><div id="stTop"></div><h3 class="tier">Случайное объявление</h3><div id="rnd" style="max-width:360px"></div><button class="btn" id="rndBtn" type="button" style="margin-top:12px">Показать другое</button></section>
-<section class="wrap" id="sections" style="padding-bottom:56px"><h2 class="st">Разделы</h2><div class="sg staff2">
-<a class="adm" style="--c:var(--red)" href="ads.html"><em>Купить и продать</em><strong>Объявления</strong></a>
-<a class="adm" style="--c:var(--orange)" href="buyout.html"><em>Постоянная покупка</em><strong>Скупка</strong></a>
-<a class="adm" style="--c:var(--ok)" href="staff.html"><em>Связь и реклама</em><strong>Администрация</strong></a></div></section>
+<section class="wrap" id="sections"><h2 class="st">Разделы</h2><div class="tiles">
+<a class="tile" style="--c:var(--red)" href="ads.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="tt"><strong>Объявления</strong><span>Купить и продать</span></span><i aria-hidden="true">›</i></a>
+<a class="tile" style="--c:var(--orange)" href="buyout.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M16 7h-5a3 3 0 0 0 0 6h2a3 3 0 0 1 0 6H7"/></svg><span class="tt"><strong>Скупка</strong><span>Постоянная покупка</span></span><i aria-hidden="true">›</i></a>
+<a class="tile" style="--c:var(--ok)" href="staff.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="tt"><strong>Админы</strong><span>Связь и реклама</span></span><i aria-hidden="true">›</i></a></div></section>
+<section class="wrap" id="server"><h2 class="st">Ваш сервер</h2><div class="tools"><select id="mySrv" aria-label="Ваш сервер"><option value="">Все серверы</option></select></div><p class="hint" id="srvMsg"></p></section>
+<section class="wrap" id="stats" style="padding-bottom:56px"><details class="more"><summary>Статистика рынка</summary><div class="mb"><div class="sg staff2"><div class="adm" style="--c:var(--red)"><em>Объявлений</em><strong id="stA">…</strong></div><div class="adm" style="--c:var(--orange)"><em>Скупок</em><strong id="stB">…</strong></div></div><h3 class="tier">Где больше всего объявлений</h3><div id="stTop"></div><h3 class="tier">Случайное объявление</h3><div id="rnd" style="max-width:360px"></div><button class="btn" id="rndBtn" type="button" style="margin-top:12px">Показать другое</button></div></details></section>
 <footer id="ftr"></footer>
 <div id="adm" hidden>
 <header>
@@ -22,7 +22,7 @@
 <main class="wrap">
  <section id="login" hidden>
   <form class="box login" id="lf" novalidate>
-   <h2 class="st">Вход</h2>
+   <div class="lg"><img src="logo.png" alt=""><h2>Вход в панель</h2><p>Только для технического администратора</p></div>
    <div><label for="alg">Логин</label><input id="alg" autocomplete="username" autocapitalize="off" spellcheck="false"></div>
    <div><label for="pw">Пароль</label><input id="pw" type="password" autocomplete="current-password"></div>
    <div class="err" id="lerr" role="alert"></div>
@@ -30,9 +30,14 @@
   </form>
  </section>
  <section id="panel" hidden>
+  <div class="phead"><h1>Панель управления</h1><p>Баннеры, объявления и модераторы сайта</p></div>
   <div class="tabs" role="tablist">
-   <button type="button" data-t="bn" aria-pressed="true">Баннеры<b id="nB">0</b></button>
-   <button type="button" data-t="ads" aria-pressed="false">Объявления<b id="nA">0</b></button>
+   <button type="button" data-t="bn" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg><span>Баннеры</span><b id="nB">0</b></button>
+   <button type="button" data-t="ads" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Объявления</span><b id="nA">0</b></button>
+   <button type="button" data-t="mod" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Модераторы</span><b id="nM">0</b></button>
+   <button type="button" data-t="ver" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg><span>Продавцы</span><b id="nV">0</b></button>
+   <button type="button" data-t="rep" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg><span>Жалобы</span><b id="nR">0</b></button>
+   <button type="button" data-t="look" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M4.5 6.5l15 11M19.5 6.5l-15 11M9 3.500l3 2.500 3-2.500M9 20.500l3-2.500 3 2.500"/></svg><span>Оформление</span><b id="nL">—</b></button>
   </div>
   <div id="tBn">
    <h2 class="st">Баннеры <small id="bCount"></small></h2>
@@ -63,6 +68,46 @@
    </div>
    <div class="list" id="aList"></div>
   </div>
+  <div id="tMod" hidden>
+   <h2 class="st">Модераторы <small id="mCount"></small></h2>
+   <p class="stn">Они показываются на странице «Админы» в рамке «Модерация сайта», у каждого своя рамка.</p>
+   <div class="list" id="mList"></div>
+   <form class="box" id="mf" novalidate>
+    <h3 class="st" style="font-size:20px">Добавить модератора</h3>
+    <div class="row">
+     <div><label for="mName">Имя (как показывать)</label><input id="mName" maxlength="30" placeholder="например, adik" autocomplete="off"></div>
+     <div><label for="mTg">Telegram</label><input id="mTg" placeholder="@username или t.me/username" autocapitalize="off" spellcheck="false" autocomplete="off"></div>
+    </div>
+    <div class="err" id="merr" role="alert"></div>
+    <button class="btn" id="mbtn" type="submit">Добавить модератора</button>
+   </form>
+  </div>
+  <div id="tVer" hidden>
+   <h2 class="st">Проверенные продавцы <small id="vCount"></small></h2>
+   <p class="stn">Рядом с их объявлениями на сайте появится зелёная отметка «Проверен». Работает по Telegram-нику.</p>
+   <div class="list" id="vList"></div>
+   <form class="box" id="vf" novalidate>
+    <h3 class="st" style="font-size:20px">Добавить проверенного</h3>
+    <div class="row">
+     <div><label for="vTg">Telegram</label><input id="vTg" placeholder="@username или t.me/username" autocapitalize="off" spellcheck="false" autocomplete="off"></div>
+     <div><label for="vNote">Заметка (по желанию)</label><input id="vNote" maxlength="40" placeholder="например, проверен лично" autocomplete="off"></div>
+    </div>
+    <div class="err" id="verr" role="alert"></div>
+    <button class="btn" id="vbtn" type="submit">Отметить проверенным</button>
+   </form>
+  </div>
+  <div id="tRep" hidden>
+   <h2 class="st">Жалобы <small id="rCount"></small></h2>
+   <p class="stn">Жалобы от посетителей на объявления и скупки. Можно удалить объявление или отклонить жалобу.</p>
+   <div class="bar"><button class="btn dark" id="rref" type="button">Обновить</button></div>
+   <div class="list" id="rList"></div>
+  </div>
+  <div id="tLook" hidden>
+   <h2 class="st">Оформление</h2>
+   <p class="stn">Включается сразу для всех посетителей, перезаливать файлы не нужно (у кого-то появится в течение пары минут).</p>
+   <div class="box swr"><div class="swi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M4.500 6.500l15 11M19.500 6.500l-15 11M9 3.500l3 2.500 3-2.500M9 20.500l3-2.500 3 2.500"/></svg></div><div><h3>Зима</h3><p>Идёт лёгкий снег, на кнопках и карточках лежат небольшие сугробы. Снег сам упрощается на слабых телефонах.</p></div><button class="sw" id="winSw" type="button" role="switch" aria-checked="false" aria-label="Зима"><i></i></button></div>
+   <p class="hint" id="winMsg"></p>
+  </div>
  </section>
 </main>
 <dialog id="pvd"><div class="dh"><h2 id="pvt"></h2><button type="button" id="pvx" aria-label="Закрыть">×</button></div><div class="dg" id="pvb"></div></dialog>
@@ -72,7 +117,7 @@
 
 <div class="toast" id="toast" role="status"></div>
 <script>window.CFG={page:"home"}</script>
-<script src="common.js?v=9"></script>
-<script src="index.js?v=9"></script>
-<script>(function(){function g(){if(location.hash.toLowerCase()==="#tehadmin"&&!window.__adm){window.__adm=1;var s=document.createElement("script");s.src="admin.js?v=9";document.body.append(s)}}addEventListener("hashchange",g);g()})()</script>
+<script src="common.js?v=11"></script>
+<script src="index.js?v=11"></script>
+<script>(function(){function g(){if(location.hash.toLowerCase()==="#tehadmin"&&!window.__adm){window.__adm=1;var s=document.createElement("script");s.src="admin.js?v=11";document.body.append(s)}}addEventListener("hashchange",g);g()})()</script>
 </body></html>

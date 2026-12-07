@@ -118,7 +118,7 @@ async function fetchAds(){
     let v=null;
     try{const r=await net(DB+"/"+LAST+".json",{cache:"no-store"});if(r.ok)v=await r.json()}catch(e){}
     if(seen!==undefined&&v!==null&&v===seen)return;
-    ads=await readAll();seen=v;setNote(false);render()
+    ads=await readAll();window.gotAds=1;seen=v;setNote(false);render()
   }catch(e){setNote(true)}
 }
 function setNote(on){
@@ -128,12 +128,12 @@ function setNote(on){
   n.append(d);
 }
 
-const PAGES=[["index.html","Главная","home"],["ads.html","Объявления","ads"],["buyout.html","Скупка","buyout"],["staff.html","Админы","staff"]];
+const PAGES=[["index.html","Главная","home"],["staff.html","Админы","staff"],["ads.html","Объявления","ads"],["buyout.html","Скупка","buyout"]];
 const ICON={home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',ads:'<path d="M4 6h16M4 12h16M4 18h10"/>',buyout:'<path d="M12 3v18M16 7h-5a3 3 0 0 0 0 6h2a3 3 0 0 1 0 6H7"/>',staff:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'};
 function layout(p){
   const hd=document.getElementById("hdr"),ft=document.getElementById("ftr");
-  if(hd)hd.innerHTML='<div class="top wrap"><div class="bw"><img src="logo.png" alt="Логотип"><div><a class="bn2" href="index.html">Black Market</a><div class="vs"><span>Всего: <b id="vTot">…</b></span><span class="on">Онлайн: <b id="vOn">…</b></span></div></div></div><a class="chip" href="index.html#server" title="Сменить сервер">Сервер:<b>'+(getSrv()||"все")+'</b></a><a class="btn tg" href="https://t.me/MinskBRchat" target="_blank" rel="noopener noreferrer">Наш чат</a></div><div class="flag"></div>';
-  if(ft)ft.innerHTML='<div class="wrap">Black Market · <a href="https://t.me/MinskBRchat" target="_blank" rel="noopener noreferrer">Наш чат в Telegram</a></div>';
+  if(hd)hd.innerHTML='<div class="top wrap"><div class="bw"><img src="logo.png" alt="Логотип"><div><a class="bn2" href="index.html">Black Market</a><div class="vs"><span>Всего: <b id="vTot">…</b></span><span class="on">Онлайн: <b id="vOn">…</b></span></div></div></div><a class="chip" href="index.html#server" title="Сменить сервер">Сервер:<b>'+(getSrv()||"все")+'</b></a><a class="btn tg" href="https://t.me/+uDWKd4z_j41kMDk6" target="_blank" rel="noopener noreferrer">Наш чат</a></div><div class="flag"></div>';
+  if(ft)ft.innerHTML='<div class="wrap">Black Market · <a href="https://t.me/+uDWKd4z_j41kMDk6" target="_blank" rel="noopener noreferrer">Наш чат в Telegram</a></div>';
   let tb=document.getElementById("tabbar");
   if(!tb){tb=document.createElement("nav");tb.id="tabbar";tb.className="tabbar";tb.setAttribute("aria-label","Страницы");document.body.append(tb)}
   tb.innerHTML=PAGES.map(x=>'<a href="'+x[0]+'"'+(x[2]===p?' class="on" aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[x[2]]+'</svg><span>'+x[1]+'</span></a>').join("");
@@ -160,3 +160,55 @@ async function vis(){
   }catch(x){const t=$("#vTot"),n=$("#vOn");if(t&&t.textContent==="…")t.textContent="—";if(n&&n.textContent==="…")n.textContent="—"}
 }
 setTimeout(vis,1500);setInterval(()=>{if(!document.hidden)vis()},60000);
+
+
+/* ---------- зима: включается из админ-панели (#tehadmin → Оформление) ---------- */
+(function(){
+  let cur=false,snow=null;
+  try{cur=localStorage.getItem("bm_winter")==="1"}catch(e){}
+  function start(){
+    if(snow||(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches))return;
+    const cv=document.createElement("canvas");cv.id="snow";cv.setAttribute("aria-hidden","true");
+    const ctx=cv.getContext&&cv.getContext("2d");if(!ctx)return;
+    document.body.append(cv);
+    /* слабые телефоны: меньше снежинок и в два раза меньше разрешение холста */
+    const weak=(navigator.hardwareConcurrency||4)<=4||(navigator.deviceMemory||4)<=2,sc=weak?.5:.6;
+    let W=0,H=0,fl=[],raf=0,last=0,prev=0,ema=16,n=0;
+    const spr=[2,3,4.5].map(r=>{const c=document.createElement("canvas");c.width=c.height=Math.ceil(r*2+2);const x=c.getContext("2d"),m=c.width/2,g=x.createRadialGradient(m,m,0,m,m,r);g.addColorStop(0,"rgba(255,255,255,1)");g.addColorStop(.6,"rgba(255,255,255,.85)");g.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=g;x.fillRect(0,0,c.width,c.height);return c});
+    const mk=top=>({x:Math.random()*W,y:top?-12:Math.random()*H,s:Math.random()<.5?0:Math.random()<.7?1:2,v:(18+Math.random()*26)*sc,a:Math.random()*6.28,w:.6+Math.random()*1.2,r:(4+Math.random()*10)*sc,o:.55+Math.random()*.45});
+    function size(){W=Math.ceil(innerWidth*sc);H=Math.ceil(innerHeight*sc);cv.width=W;cv.height=H}
+    function fill(k){while(fl.length<k)fl.push(mk(0));fl.length=k}
+    size();fill(weak?16:28);
+    function frame(t){
+      raf=requestAnimationFrame(frame);
+      const d=t-prev;prev=t;if(d>0&&d<500)ema=ema*.92+d*.08;
+      if(document.hidden||document.body.classList.contains("admin-mode")||t-last<33)return;
+      const dt=Math.min(.08,(t-last)/1000);last=t;
+      ctx.clearRect(0,0,W,H);
+      for(let i=0;i<fl.length;i++){
+        const f=fl[i];f.y+=f.v*dt;f.a+=f.w*dt;
+        if(f.y>H+12){f.y=-12;f.x=Math.random()*W}
+        const s=spr[f.s];ctx.globalAlpha=f.o;ctx.drawImage(s,f.x+Math.sin(f.a)*f.r-s.width/2,f.y-s.height/2);
+      }
+      /* если телефон не тянет — сами уменьшаем снегопад, а в крайнем случае выключаем */
+      if(++n>90){n=0;if(ema>42){if(fl.length>8)fill(Math.max(8,fl.length>>1));else stop()}}
+    }
+    let rt=0;const onr=()=>{clearTimeout(rt);rt=setTimeout(()=>{size();fl.forEach(f=>{f.x=Math.random()*W})},250)};
+    addEventListener("resize",onr);
+    snow={stop(){cancelAnimationFrame(raf);removeEventListener("resize",onr);cv.remove()}};
+    function stop(){if(snow){snow.stop();snow=null}}
+    raf=requestAnimationFrame(frame);
+  }
+  function stop(){if(snow){snow.stop();snow=null}}
+  function apply(v){document.documentElement.classList.toggle("winter",v);v?start():stop()}
+  async function poll(){
+    try{
+      const r=await net(DB+"/settings/winter.json",{cache:"no-store"});if(!r.ok)return;
+      const j=await r.json(),v=j===true||j==="1"||j===1;
+      try{localStorage.setItem("bm_winter",v?"1":"0")}catch(e){}
+      if(v!==cur){cur=v;apply(v)}
+    }catch(e){}
+  }
+  apply(cur);poll();
+  setInterval(()=>{if(!document.hidden)poll()},90000);
+})();
